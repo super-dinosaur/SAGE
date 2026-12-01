@@ -1,0 +1,162 @@
+{
+  "ratios": [
+    0.8,
+    0.1,
+    0.1
+  ],
+  "seed": 0,
+  "lams": [
+    0.05,
+    0.2,
+    0.5
+  ],
+  "mu": 0.01,
+  "splits": {
+    "train": {
+      "n_scenarios": 64,
+      "scenario_types": {
+        "B_key": 21,
+        "C_key": 21,
+        "A_self": 22
+      },
+      "scenario_ids": [
+        "ep_0000",
+        "ep_0001",
+        "ep_0002",
+        "ep_0003",
+        "ep_0004",
+        "ep_0005",
+        "ep_0006",
+        "ep_0007",
+        "ep_0009",
+        "ep_0010",
+        "ep_0011",
+        "ep_0013",
+        "ep_0014",
+        "ep_0015",
+        "ep_0016",
+        "ep_0017",
+        "ep_0018",
+        "ep_0019",
+        "ep_0020",
+        "ep_0021",
+        "ep_0022",
+        "ep_0024",
+        "ep_0025",
+        "ep_0026",
+        "ep_0027",
+        "ep_0028",
+        "ep_0029",
+        "ep_0030",
+        "ep_0031",
+        "ep_0033",
+        "ep_0034",
+        "ep_0036",
+        "ep_0037",
+        "ep_0038",
+        "ep_0040",
+        "ep_0041",
+        "ep_0044",
+        "ep_0045",
+        "ep_0046",
+        "ep_0048",
+        "ep_0049",
+        "ep_0050",
+        "ep_0051",
+        "ep_0052",
+        "ep_0053",
+        "ep_0054",
+        "ep_0055",
+        "ep_0057",
+        "ep_0058",
+        "ep_0061",
+        "ep_0062",
+        "ep_0063",
+        "ep_0065",
+        "ep_0067",
+        "ep_0069",
+        "ep_0070",
+        "ep_0072",
+        "ep_0073",
+        "ep_0074",
+        "ep_0075",
+        "ep_0076",
+        "ep_0077",
+        "ep_0078",
+        "ep_0079"
+      ],
+      "files": {
+        "decisions.jsonl": 227,
+        "sft_lam0.05_mu0.01.jsonl": 212,
+        "dpo_lam0.05_mu0.01.jsonl": 342,
+        "rl_lam0.05_mu0.01.jsonl": 227,
+        "sft_lam0.2_mu0.01.jsonl": 198,
+        "dpo_lam0.2_mu0.01.jsonl": 343,
+        "rl_lam0.2_mu0.01.jsonl": 227,
+        "sft_lam0.5_mu0.01.jsonl": 188,
+        "dpo_lam0.5_mu0.01.jsonl": 350,
+        "rl_lam0.5_mu0.01.jsonl": 227
+      }
+    },
+    "val": {
+      "n_scenarios": 8,
+      "scenario_types": {
+        "B_key": 3,
+        "C_key": 4,
+        "A_self": 1
+      },
+      "scenario_ids": [
+        "ep_0008",
+        "ep_0012",
+        "ep_0047",
+        "ep_0056",
+        "ep_0060",
+        "ep_0064",
+        "ep_0066",
+        "ep_0071"
+      ],
+      "files": {
+        "decisions.jsonl": 29,
+        "sft_lam0.05_mu0.01.jsonl": 29,
+        "dpo_lam0.05_mu0.01.jsonl": 39,
+        "rl_lam0.05_mu0.01.jsonl": 29,
+        "sft_lam0.2_mu0.01.jsonl": 29,
+        "dpo_lam0.2_mu0.01.jsonl": 42,
+        "rl_lam0.2_mu0.01.jsonl": 29,
+        "sft_lam0.5_mu0.01.jsonl": 29,
+        "dpo_lam0.5_mu0.01.jsonl": 42,
+        "rl_lam0.5_mu0.01.jsonl": 29
+      }
+    },
+    "test": {
+      "n_scenarios": 8,
+      "scenario_types": {
+        "B_key": 4,
+        "C_key": 3,
+        "A_self": 1
+      },
+      "scenario_ids": [
+        "ep_0023",
+        "ep_0032",
+        "ep_0035",
+        "ep_0039",
+        "ep_0042",
+        "ep_0043",
+        "ep_0059",
+        "ep_0068"
+      ],
+      "files": {
+        "decisions.jsonl": 33,
+        "sft_lam0.05_mu0.01.jsonl": 33,
+        "dpo_lam0.05_mu0.01.jsonl": 48,
+        "rl_lam0.05_mu0.01.jsonl": 33,
+        "sft_lam0.2_mu0.01.jsonl": 33,
+        "dpo_lam0.2_mu0.01.jsonl": 48,
+        "rl_lam0.2_mu0.01.jsonl": 33,
+        "sft_lam0.5_mu0.01.jsonl": 33,
+        "dpo_lam0.5_mu0.01.jsonl": 49,
+        "rl_lam0.5_mu0.01.jsonl": 33
+      }
+    }
+  }
+}

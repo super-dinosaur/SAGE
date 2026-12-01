@@ -26,6 +26,15 @@ def _make_backend(spec: dict, default: dict, mock_cfg: dict, name: str):
         return MockBackend(CommunicationMock(**mock_cfg), name=spec.get("name", "mock"))
     if t == "openai_compat":
         return OpenAICompatBackend(**spec)
+    if t == "checkpoint":
+        from .learning.models import load_policy_from_checkpoint
+
+        ckpt_path = spec.pop("path")
+        det = bool(spec.pop("deterministic", False))
+        fb_spec = spec.pop("fallback_act", None)
+        fb = _make_backend(dict(fb_spec), default, mock_cfg, f"{name}_act") if fb_spec else MockBackend(CommunicationMock(**mock_cfg))
+        pol = load_policy_from_checkpoint(ckpt_path, **spec)
+        return pol.as_backend(deterministic=det, fallback_act_backend=fb, name=f"ckpt:{Path(ckpt_path).name}")
     raise ValueError(f"unknown backend type {t!r} for role {name}")
 
 
@@ -60,7 +69,7 @@ def load_scenarios(cfg: dict, task, policies: Policies, root: Path | None = None
 
 
 def build_datatree(cfg: dict, scenarios: list[dict] | None = None, root: Path | None = None, router: Router | None = None,
-                   sub=None) -> DataTree:
+                   sub=None, checkpoint_dir: str | None = None, verbose: bool = False) -> DataTree:
     run = cfg.get("run", {})
     task = build_task(cfg)
     policies = build_policies(cfg)
@@ -71,7 +80,8 @@ def build_datatree(cfg: dict, scenarios: list[dict] | None = None, root: Path | 
         api=router, policy=policies, K=run.get("K", 8), max_steps=run.get("max_steps", 12),
         pruner=build_pruner(cfg.get("pruner")), keep_pruned_scores=run.get("keep_pruned_scores", True),
         seed=run.get("seed", 0), max_api_calls=run.get("max_api_calls"), task=task, k_init=run.get("k_init"),
-        lam_gen=run.get("lam_gen", 0.05),
+        lam_gen=run.get("lam_gen", 0.05), dedup_states=run.get("dedup_states", True),
+        checkpoint_dir=checkpoint_dir, verbose=verbose,
     )
 
 

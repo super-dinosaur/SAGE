@@ -1,0 +1,203 @@
+% main_zh.tex — SAGE 项目总报告（中文叙事版，在 Overleaf 请将 Compiler 切换为 XeLaTeX）
+\documentclass[11pt,letterpaper]{article}
+\usepackage[UTF8,heading=false]{ctex}
+\usepackage{sage_preprint}
+
+\begin{document}
+
+\sagetitle
+  {何时值得一问？\\基于反事实决策树的代价感知多智能体选择性通信}
+  {\textbf{SAGE 项目组}}
+  {University of Illinois Urbana-Champaign}
+  {SAGE Technical Report \;\textbullet\; Selective Multi-Agent Interaction \& Counterfactual Tree Learning}
+
+% ==============================================================================
+% 核心故事摘要框
+% ==============================================================================
+\begin{storybox}[title={故事主线与核心结论（Executive Summary）}]
+当前的大模型多智能体（Multi-Agent LLM）系统普遍困在两个极端之间：要么是\textbf{孤立独行（Solo Execution）}——当私有信息缺失或悄然过期时盲目猜测（在本基准中成功率仅 $12.5\%$）；要么是\textbf{盲目群发（Compulsive Asking）}——每一步都不计 Token 成本与延迟地向队友高频发问。真正高效的人类团队走的是第三条路——\textbf{选择性通信（Selective Communication）}：先核查手头已有的免费证据，识别出真正的信息缺口，权衡“提问带来的期望收益”是否大于“打扰队友的通信与时间成本”，并且只向对口专家精准发问。
+
+为什么用常规后训练方法很难让大模型学会这种直觉？因为\textbf{单条历史轨迹里永远看不到“没走的那条路”}。如果智能体问了队友并答对了，它不问是不是也能自己查出来？如果它没问导致三步后答错，当初第一步到底该问 B 还是问 C？
+
+为此，我们提出了 \textbf{SAGE}：将多智能体通信建模为序列化的\textbf{信息价值（Value of Information）}决策问题，并构建\textbf{反事实通信决策树（\texttt{DataTree}）}——在同一个不确定决策状态上同时展开 \texttt{NO\_COMM}、\texttt{ASK\_B}、\texttt{ASK\_C} 三条平行分支，解耦记录任务成败、通信开销与步数。\textbf{只需建一次树，无需额外调用任何大模型，即可零成本导出任意通信价格 $\lambda$ 下的全套训练数据。}在 \texttt{Qwen3-8B} 上完成的 12 组完整模型训练与第二轮在策略（On-Policy）重采样实验揭示了三个极其清晰的结论：
+\begin{enumerate}[leftmargin=1.5em, itemsep=2pt, topsep=4pt]
+  \item \textbf{SFT 只学会了“找谁问”，没学会“值不值得问”：}交叉熵对微小成本差异与成败差异一视同仁，导致严重的\textbf{过度提问偏置}（每局狂问 $6.63$ 次）。引入价值感知训练后，通信开销骤降 \textbf{$68.8\%$}，多步任务成功率反而从 $75.0\%$ 跃升至 \textbf{$87.5\%$}（净收益提升 $+30.6\%$）。
+  \item \textbf{通信价格 $\lambda$ 决定了 DPO 与反事实 RL 的胜负分水岭：}当通信便宜时（$\lambda=0.05$），成对偏好优化 DPO 表现极佳；但当通信昂贵时（$\lambda \in \{0.20, 0.50\}$），二元偏好对会过度惩罚提问、导致策略陷入“闭嘴不问”的过度保守，而直接利用三分支定量优势的 \textbf{全动作反事实 Tree-PPO} 全面夺冠（Oracle 一致率达 $60.5\%$，训练速度还快 $3\text{--}4$ 倍）。
+  \item \textbf{迭代闭环应当靠“在策略重采树”，而非无锚定的长程在线 RL：}由于通信惩罚即时发生、任务奖励延迟兑现，纯在线 RL 持续更新极易坍缩至 $100\%$ 不提问的局部最优；而将训好的策略放回 \texttt{DataTree} 做第二轮在策略扩展，可将自发任务成功率推高至 \textbf{$88.8\%$}。
+\end{enumerate}
+\end{storybox}
+
+% ==============================================================================
+% 1. 引言：多智能体协作的“提问困境”
+% ==============================================================================
+\section{引言：多智能体协作的“提问困境”}
+
+设想一位执行分析任务的智能体 \textbf{Agent A}，它需要回答一个跨部门多跳问题，例如：\emph{“Orion 项目的负责人常驻哪座城市？”} Agent A 手头有一份可以免费检索（\texttt{LOOKUP}）的本地笔记：有时笔记里恰好写全了整条证据链；有时关键一环缺失；更棘手的是，有时笔记里写着一条标有 \texttt{[as of 2019]} 的旧记录——表面看似完整，实则早已过期。在它身旁有两位领域队友：负责人员架构与办公地点的 \textbf{Agent B}（人事部）和负责项目归属与排期的 \textbf{Agent C}（项目办）。每次向 B 或 C 提问并接收回复，都会消耗团队的 Token 预算与交互轮次。
+
+面对这一场景，现有的多智能体框架大多采用静态规则~\cite{wu2023autogen,du2023improving}：\textbf{完全独立执行}在信息缺失或过期时束手无策（端到端正确率仅 $12.5\%$）；而\textbf{固定路由或每轮群发}虽然能拉高正确率，却会造成巨额冗余对话甚至问错对象。
+
+理想的协作应当像成熟的人类工程师一样，把“开不开口、向谁开口”当作不确定性下的\textbf{理性经济决策}~\cite{russell1991right}。然而，当我们尝试用主流大模型后训练算法去教这种能力时，却会接连撞上三个结构性陷阱。本文的核心故事，正是拆解这三个陷阱，并展示\textbf{反事实决策树}如何从根源上化解它们。
+
+\input{figures/fig_overview}
+
+% ==============================================================================
+% 2. 问题定义：把通信看作信息价值权衡
+% ==============================================================================
+\section{问题建模：什么时候提问才“划算”？}
+
+\paragraph{两阶段解耦架构（Decide-then-Act）。}
+在每一步状态 $s_t$ 下，Agent A 的行为被拆解为两个层次：
+\begin{enumerate}[leftmargin=1.5em, itemsep=2pt]
+  \item \textbf{高层通信决策（$\pi_\theta$）：}从离散动作空间中选择交互策略
+  \begin{equation}
+    a_t \in \mathcal{A} = \{\texttt{NO\_COMM},\; \texttt{ASK\_B},\; \texttt{ASK\_C}\}.
+  \end{equation}
+  \item \textbf{底层动作生成：}若选 \texttt{NO\_COMM}，则在本地免费执行 \texttt{LOOKUP} 或直接输出最终 \texttt{ANSWER}；若选 \texttt{ASK\_B} 或 \texttt{ASK\_C}，则生成自然语言问题并获得对应专家的受控回复，产生通信成本 $\Delta C_t = (\text{发送词数}+\text{回复词数})/100$。
+\end{enumerate}
+在实现上，我们仅用 LoRA~\cite{hu2022lora} 训练高层三分类策略 $\pi_\theta(a_t \mid s_t)$（对完整动作标签序列求精确条件对数似然并在三动作上归一化），而在生成具体检索词或提问句时临时关闭 LoRA 适配器（\texttt{base\_adapter\_off}）。这样既完全保留了基座模型的语言与工具调用能力，又无需在显存中复制第二份基座模型。
+
+\paragraph{团队净收益目标（以及为什么步数惩罚 $\mu > 0$ 必不可少）。}
+给定单位通信价格 $\lambda \ge 0$ 与单步延迟成本 $\mu > 0$，团队优化目标为：
+\begin{equation}
+  J_{\lambda,\mu}(\theta) = \mathbb{E}_{\tau \sim \pi_\theta}\!\Big[\, R_{\text{task}}(\tau) - \lambda C_{\text{comm}}(\tau) - \mu n_{\text{steps}}(\tau) \,\Big].
+\end{equation}
+这里引入微小的步数成本（默认 $\mu = 0.01$）解决了一个极易被忽视的数据标注漏洞：如果 $\mu = 0$，“先原地空转一步再问队友”与“第一步直接问队友”的成功率及通信开销完全相等，平局优先选 \texttt{NO\_COMM} 的规则反而会教模型\textbf{故意拖延（Procrastination）}。$\mu = 0.01$ 干净地打破了这一平局。
+
+% ==============================================================================
+% 3. 常规后训练的三大陷阱 & SAGE 的解法
+% ==============================================================================
+\section{为什么常规训练会失灵？SAGE 如何破局？}
+
+\subsection{常规范式的三大失灵机制}
+\begin{itemize}[leftmargin=1.5em, itemsep=4pt]
+  \item \textbf{陷阱一：SFT 的“量级盲区”导致过度提问。}交叉熵只看哪个动作排第一（argmax），不管第一名比第二名高出 $+1.0$ 的生死差距还是 $0.003$ 的微弱词数差。一旦笔记稍有模糊，SFT 就会养成“逢事先问”的习惯。
+  \item \textbf{陷阱二：成对 DPO 在高通信成本下走向“过度保守”。}DPO~\cite{rafailov2023dpo} 将三动作的定量收益压扁成二元胜负对：一方面无界对数损失会在小动作空间上无限推高 margin 导致策略熵坍缩~\cite{azar2024ipo}；另一方面当 $\lambda$ 很大时，大量非必要的 \texttt{ASK} 分支因扣分而输给 \texttt{NO\_COMM}，二元偏好梯度叠加后会让模型因噎废食，连真正缺信息的题也不敢开口。
+  \item \textbf{陷阱三：纯在线 RL 的“短视逃避惩罚”。}在线采样中，提问的扣分 $-\lambda \Delta C_t$ 是\textbf{当场立刻扣除}的，而 $+1.0$ 的答题奖励要等好几步后才兑现。缺乏强先验约束时，在线策略梯度极易滑向“永远闭嘴不问（$\texttt{NO\_COMM}=100\%$）”的局部最优陷阱。
+\end{itemize}
+
+\subsection{SAGE 的核心设计：一棵反事实树，驱动全谱系策略优化}
+如图~\ref{fig:overview} 所示，SAGE 通过三步构建闭环：
+\begin{enumerate}[leftmargin=1.5em, itemsep=4pt]
+  \item \textbf{反事实 \texttt{DataTree}（一次采样，任意 $\lambda$ 零成本重导出）：}在自发轨迹中按不确定性加权抽取关键状态 $s$，克隆环境并强制第一步分别执行 \texttt{NO\_COMM}、\texttt{ASK\_B}、\texttt{ASK\_C}，各用 Agent A 自身能力跑完 $K$ 条后续轨迹，独立存储原始 $(\hat{R}_{\text{task}}, \hat{C}_{\text{comm}}, \hat{T})$。换任何新的 $(\lambda, \mu)$，只需一行代数重算 $\hat{Q}_{\lambda,\mu}(s,a) = \hat{R} - \lambda \hat{C} - \mu \hat{T}$，\textbf{零额外 API 调用}即可生成全套训练信号。
+  \item \textbf{全动作反事实 Tree-PPO（零动作采样方差）：}既然每个节点已测出全部三个动作的 $\hat{Q}_{\lambda,\mu}(s,a)$，我们直接计算留一法反事实优势 $A(s,a) = \hat{Q}_{\lambda,\mu}(s,a) - \frac{1}{2}\sum_{b\neq a}\hat{Q}_{\lambda,\mu}(s,b)$，在同一状态上同时对三个动作做带 KL 信任域约束的 PPO 裁剪更新~\cite{schulman2017ppo}：
+  \begin{equation}
+  \begin{aligned}
+    \mathcal{L}_{\text{Tree-PPO}}(\theta; s)
+    &= \sum_{a \in \mathcal{A}} \pi_{\text{old}}(a \mid s)\,
+       \min\!\big( r_a(\theta) A(s, a),\; \tilde{r}_a(\theta) A(s, a) \big) \\
+    &\quad - \beta_{\text{KL}}\, D_{\text{KL}}\!\big(\pi_\theta(\cdot \mid s) \,\|\, \pi_{\text{ref}}(\cdot \mid s)\big),
+  \end{aligned}
+  \end{equation}
+  其中 $r_a(\theta) = \pi_\theta(a\mid s)/\pi_{\text{old}}(a\mid s)$，$\tilde{r}_a(\theta) = \operatorname{clip}(r_a(\theta), 1-\epsilon, 1+\epsilon)$。这既保留了精确的定量收益差，又完全消除了单动作采样的方差。
+  \item \textbf{在策略（On-Policy）迭代重采树：}第一轮训出更聪明的策略 $\pi_{\theta^{(1)}}$ 后，将其作为新的 Agent A 重新生长第二轮 \texttt{DataTree}，让训练分布精准聚焦在强策略真正会遇到的深层多跳状态上。
+\end{enumerate}
+
+% ==============================================================================
+% 4. 实验故事：三幕实证发现
+% ==============================================================================
+\section{实验叙事：\texttt{Qwen3-8B} 上的三幕关键发现}
+
+我们在包含 80 个多跳组织问答场景（涵盖本地可解 \texttt{A\_self}、需问人事 \texttt{B\_key}、需问项目办 \texttt{C\_key}、\texttt{[as of 2019]} 过期笔记陷阱与跨域例外）的基准上，基于 \texttt{Qwen3-8B} 完成了 12 组全量训练与第二轮在策略建树验证（两轮共逾 $8{,}100$ 条轨迹，零数据泄露、零队友幻觉）。
+
+\subsection{第一幕（低成本区 $\lambda = 0.05$）：治愈 SFT 的“乱问综合症”与驯服 Margin 爆炸}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4.2pt}
+\caption{\textbf{低通信惩罚（$\lambda = 0.05, \mu = 0.01$）下的五种核心算法对比。}价值感知学习砍掉了 SFT 近七成的冗余通信开销，同时将多步任务成功率从 $75.0\%$ 推高至 $87.5\%$。}
+\label{tab:zh_phase1}
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{训练方法（\texttt{Qwen3-8B}）} & \textbf{验证 $\mathbb{E}[V]$} & \textbf{测试 Greedy} & \textbf{在线净收益} & \textbf{成功率} & \textbf{通信开销} & \textbf{每局提问} \\
+\midrule
+规则基线：\texttt{Never Ask}（从不提问）   & 0.280 & 0.539 & 0.044 & 12.5\% & 0.000 & 0.00 \\
+规则基线：\texttt{First Ask B}（首步问 B） & ---   & 0.649 & 0.302 & 37.5\% & 0.165 & 1.00 \\
+规则基线：\texttt{First Ask C}（首步问 C） & ---   & 0.646 & 0.304 & 37.5\% & 0.114 & 1.00 \\
+\midrule
+\textbf{SFT 监督微调}                 & 0.429 & 0.655 & 0.635 & 75.0\% & 0.818 & 6.63 \\
+\textbf{DPO}（边际加权偏好优化）       & 0.409 & \textbf{0.678} & \textbf{0.830} & \textbf{87.5\%} & \textbf{0.255} & \textbf{2.13} \\
+\textbf{IPO}（有界二次偏好目标）       & 0.454 & 0.655 & ---   & ---    & ---   & ---  \\
+\textbf{反事实全动作 Tree-PPO}         & \textbf{0.454} & 0.655 & ---   & ---    & ---   & ---  \\
+\textbf{在线 GRPO-PPO}（最优轮次）     & \textbf{0.836} & 0.655 & \textbf{0.836} & \textbf{87.5\%} & --- & --- \\
+\midrule
+\rowcolor{SageBg}
+\emph{反事实树 Oracle 理论上界}        & \emph{0.717} & \emph{0.821} & --- & --- & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+如表~\ref{tab:zh_phase1} 与图~\ref{fig:low_cost} 所示，SFT 虽然大幅超越了静态启发式基线（在线净收益 $0.635$ vs.\ $0.304$），但它每局平均提问高达 \textbf{$6.63$ 次}（通信损耗 $0.818$）。在 SFT 基础上经过 \textbf{DPO} 优化后，每局提问骤降至精准的 \textbf{$2.13$ 次}（通信开销直降 \textbf{$68.8\%$}，平均步数从 $7.38$ 缩短至 $3.25$ 步），任务成功率不降反升至 \textbf{$87.5\%$}，在线净收益跃升至 \textbf{$0.830$（相对提升 $+30.6\%$）}！
+
+与此同时，图~\ref{fig:dpo_vs_ipo} 的训练动力学曲线清晰展示了 \textbf{DPO 与 IPO 的正则化差异}：标准 DPO 的无界目标把训练集隐式 margin 从 $0.96$ 一路推高至 $4.75$，导致策略熵坍缩至 $0.027$、验证集收益在 Epoch 1 后轻微回落；而 \textbf{IPO} 将 margin 稳稳锁在理论目标 $0.50$ 附近，KL 散度仅为 DPO 的四分之一（$0.13$ vs.\ $0.49$），与 \textbf{Tree-PPO} 双双刷新最高验证集期望价值（\textbf{$0.454$}），且 Tree-PPO 的训练耗时仅为 DPO/IPO 的\textbf{三分之一}（$18$ 分钟 vs.\ $55$ 分钟）。
+
+\input{figures/fig_crossover}
+
+\subsection{第二幕（$\lambda = 0.05 \to 0.20 \to 0.50$）：通信成本升高时的“算法反转”}
+
+当团队带宽受限、每次提问变得昂贵时会发生什么？表~\ref{tab:zh_pareto} 与图~\ref{fig:crossover_curve} 呈现了整套实验中最具洞察力的\textbf{跨成本区反转现象（Cost-Regime Crossover）}：
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4.2pt}
+\caption{\textbf{三种通信价格档位（$\lambda \in \{0.05, 0.20, 0.50\}$）下的训练态 Pareto 对比。}随着通信变贵，SFT 僵化狂问（$74.2\%$），成对 DPO 过度退缩（$19.9\%$），而定量保留三分支收益差的 \textbf{Tree-PPO} 全面领先。}
+\label{tab:zh_pareto}
+\begin{tabular}{llccccc}
+\toprule
+\textbf{通信预算区间} & \textbf{算法} & \textbf{验证 $\mathbb{E}[V]$} & \textbf{测试 $\mathbb{E}[V]$} & \textbf{测试 Greedy} & \textbf{Oracle 一致率} & \textbf{\texttt{ASK\_B} 率} \\
+\midrule
+\multirow{3}{*}{\shortstack[l]{\textbf{低成本}（$\lambda=0.05$）\\{\scriptsize \texttt{NeverAsk} $= 0.539$}}}
+  & SFT       & 0.429 & 0.640 & 0.655 & 57.5\% & 74.2\% \\
+  & DPO       & 0.409 & \textbf{0.678} & \textbf{0.678} & 57.5\% & 57.6\% \\
+  & Tree-PPO  & \textbf{0.454} & 0.655 & 0.655 & 57.5\% & 72.0\% \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{\textbf{中成本}（$\lambda=0.20$）\\{\scriptsize \texttt{NeverAsk} $= 0.503$}}}
+  & SFT       & 0.381 & 0.587 & 0.614 & 48.2\% & 74.2\% \\
+  & DPO       & 0.363 & \textbf{0.635} & 0.628 & 53.3\% & 64.8\% \\
+  & \textbf{Tree-PPO} & \textbf{0.392} & 0.629 & \textbf{0.639} & \textbf{60.5\%} & 59.8\% \\
+  & Online-PPO& ---   & 0.626 & 0.636 & \textbf{60.5\%} & \textbf{55.5\%} \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{\textbf{高成本}（$\lambda=0.50$）\\{\scriptsize \texttt{NeverAsk} $= 0.431$}}}
+  & SFT       & 0.320 & 0.511 & 0.533 & 48.2\% & 74.2\% {\scriptsize(价格麻木)} \\
+  & DPO       & 0.305 & 0.512 & 0.500 & 52.0\% & 19.9\% {\scriptsize(过度保守)} \\
+  & \textbf{Tree-PPO} & \textbf{0.351} & \textbf{0.551} & \textbf{0.560} & \textbf{60.5\%} & \textbf{61.9\%} {\scriptsize(精准权衡)} \\
+  & Online-PPO& ---   & 0.539 & 0.531 & 46.1\% & 76.3\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}[leftmargin=1.5em, itemsep=3pt]
+  \item \textbf{SFT 对价格完全麻木：}无论 $\lambda$ 从 $0.05$ 涨到 $0.50$，SFT 在测试集上的 \texttt{ASK\_B} 比例始终卡死在 \textbf{$74.2\%$}。
+  \item \textbf{DPO 在高惩罚区“不敢说话”：}当 $\lambda = 0.50$ 时，DPO 的 \texttt{ASK\_B} 比例暴跌至 \textbf{$19.9\%$}，测试集 Greedy 净收益（$0.500$）甚至跌破了 SFT（$0.533$）！这是因为二元偏好丢失了收益的绝对量纲——哪怕某次提问能救回 $+1.0$ 的成败，只要它在其它边缘状态经常因为 $-0.50$ 扣分而败北，成对偏好就容易诱导模型学出“一刀切闭嘴”的策略。
+  \item \textbf{Tree-PPO 精准把握定量信息价值：}在 $\lambda = 0.20$ 和 $\lambda = 0.50$ 下，\textbf{Tree-PPO 囊括了验证集价值、测试集 Greedy 价值（$0.639$ 与 $0.560$）以及 Oracle 最优决策一致率（$60.5\%$，较 SFT 提升 $+12.3$ 个百分点）的大满贯}。
+\end{itemize}
+
+\input{figures/fig_dynamics}
+
+\subsection{第三幕：在线 RL 的坍缩陷阱 vs.\ 第二轮在策略树扩展的稳健跃升}
+
+在得到第一轮强策略后，如何继续自我进化？实验对比了两条路径：
+\begin{itemize}[leftmargin=1.5em, itemsep=3pt]
+  \item \textbf{纯在线 GRPO-PPO 的收益与隐患：}以 Tree-PPO 为起点做少量在线交互更新，能在早期迭代冲上全场最高的在线验证回报（\textbf{$0.836$}）；但若在 $\lambda=0.05$ 下无强约束持续迭代至第 12 轮，模型最终会为了规避即时通信扣分而退化到 \textbf{$\texttt{rate\_NO\_COMM} = 100\%$}（完全印证了第三节的“陷阱三”）。
+  \item \textbf{Round-2 在策略 \texttt{DataTree} 闭环进化（图~\ref{fig:round2}）：}相反，将第一轮最优策略装回 \texttt{DataTree} 重新采样 80 个场景后，智能体的自发任务成功率提升至 \textbf{$88.8\%$}（每局仅问 $2.41$ 次），树上 Oracle 理论上限升至 \textbf{$0.919$}。在此之上训练的第二轮 Tree-PPO 验证集 Greedy 价值高达 \textbf{$0.688$}，在三类子场景上的净收益全面跃升至 \textbf{\texttt{A\_self} $=0.946$、\texttt{B\_key} $=0.735$、\texttt{C\_key} $=0.581$}。
+\end{itemize}
+
+% ==============================================================================
+% 5. 总结与实践指南
+% ==============================================================================
+\section{总结与最佳实践指南}
+
+\begin{takeawaybox}[title={训练代价感知多智能体通信策略的四条黄金法则}]
+\begin{enumerate}[leftmargin=1.4em, itemsep=3pt, topsep=2pt]
+  \item \textbf{采“树”而不只采“链”：}在关键不确定状态展开三动作平行分支，只需一次数据生成即可零成本扫描完整的 $(\lambda, \mu)$ 成本—准确率 Pareto 前沿。
+  \item \textbf{浅层 SFT 校准格式，主力优化交给 Tree-PPO：}仅用 1--2 轮 SFT 对齐标签先验；在中高通信成本（$\lambda \ge 0.20$）场景下，优先使用保留定量优势的 \textbf{全动作反事实 Tree-PPO} 而非二元 DPO。
+  \item \textbf{决策适配器与生成基座解耦：}让 LoRA 专注于高层“问不问、问谁”，在底层工具与自然语言提问时切换回冻结基座，既保护了语言流畅度，又能让 \texttt{Qwen3-8B} 稳定跑在 $8.5\,\text{GB}$ 显存内。
+  \item \textbf{用“在策略重采树”替代长程无约束在线 RL：}周期性用当前最优策略重扩 \texttt{DataTree}，比单纯延长在线策略梯度迭代更稳健、更不易滑向“沉默局部最优”。
+\end{enumerate}
+\end{takeawaybox}
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\end{document}

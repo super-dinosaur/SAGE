@@ -1,0 +1,79 @@
+# Production Online Rollout-PPO in VecCommEnv on HuggingFace CausalLM + PEFT LoRA.
+# Agent A rolls out on GPU; teammates B & C respond via SiliconFlow or local vLLM (with SQLite cache).
+# Requires export SILICONFLOW_API_KEY=sk-... (or point base_url at your local vLLM server).
+algo: online_ppo
+name: qwen_online_ppo
+output_dir: checkpoints
+seed: 0
+lam: 0.05
+mu: 0.01
+eval_after_train: true
+
+run:
+  max_steps: 10
+
+data:
+  run_dir: runs/qwen3_dashscope_80
+  auto_split: true
+  split_ratios: [0.8, 0.1, 0.1]
+
+model:
+  type: hf
+  model_name_or_path: Qwen/Qwen3-8B          # or Qwen/Qwen2.5-7B-Instruct
+  # init_from: checkpoints/qwen_sft/best
+  merge_init_adapter: true
+  use_lora: true
+  lora_r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  lora_target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+  dtype: auto
+  gradient_checkpointing: true
+  max_length: 1536
+  micro_batch_size: 2
+  enable_thinking: false
+  act_mode: base_adapter_off                 # uses frozen base adapter for LOOKUP/ASK/ANSWER generation
+  use_value_head: false                      # critic-free GRPO by default; set true if adv_mode: gae
+
+ppo:
+  mode: online
+  adv_mode: grpo                             # grpo (critic-free, recommended for LLMs) | gae
+  group_size: 4
+  rollout_episodes: 16                       # 4 scenarios x 4 grouped rollouts per iteration
+  ppo_epochs: 2
+  step_cost_shaping: true
+  gamma: 1.0
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  kl_coef: 0.03
+  ent_coef: 0.005
+  vf_coef: 0.5
+  target_kl: 0.08
+
+train:
+  epochs: 10                                 # online rollout-update iterations
+  batch_size: 16
+  lr: 0.00002
+  min_lr: 0.000002
+  lr_schedule: cosine
+  warmup_ratio: 0.1
+  max_grad_norm: 1.0
+  eval_every: 2
+
+backends:
+  default:
+    type: openai_compat
+    model: qwen-plus
+    base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+    api_key_env: DASHSCOPE_API_KEY
+    temperature: 0.0
+    max_concurrency: 16
+    logprobs: false
+    extra: {enable_thinking: false}
+  roles: {A: default, B: default, C: default, pruner: default}
+
+cache: runs/cache_dashscope_qwen3.sqlite
+
+logging:
+  backends: [jsonl, wandb]
+  wandb_project: SAGE

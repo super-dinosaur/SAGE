@@ -1,0 +1,87 @@
+% figures/fig_crossover.tex — Two-Panel Main Empirical Story
+\begin{figure}[t]
+\centering
+\begin{subfigure}[t]{0.48\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\linewidth,
+  height=5.4cm,
+  ybar,
+  bar width=13pt,
+  ymin=0, ymax=1.0,
+  ylabel={\footnotesize\sffamily Multi-Step Net Value ($\lambda=0.05$)},
+  symbolic x coords={NeverAsk,FirstB,SFT,DPO,OnlinePPO},
+  xtick=data,
+  xticklabels={{Never\\Ask},{First\\Ask B},{SFT\\{\tiny(6.6 asks)}},{SAGE\\DPO\\{\tiny(2.1 asks)}},{SAGE\\On-PPO}},
+  xticklabel style={align=center, font=\scriptsize\sffamily},
+  yticklabel style={font=\scriptsize\sffamily},
+  ymajorgrids=true,
+  grid style={dashed, gray!30},
+  nodes near coords,
+  nodes near coords style={font=\scriptsize\bfseries\sffamily, /pgf/number format/fixed, /pgf/number format/precision=3},
+  enlarge x limits=0.16
+]
+\addplot[fill=SageAccent!75, draw=SagePrimary, thick] coordinates {
+  (NeverAsk,0.044)
+  (FirstB,0.302)
+  (SFT,0.635)
+  (DPO,0.830)
+  (OnlinePPO,0.836)
+};
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{Low-cost regime ($\lambda=0.05$):} Value-aware post-training cures SFT's over-asking bias ($6.63 \to 2.13$ asks/ep), cutting communication cost by $68.8\%$ and boosting net episode value by $+30.6\%$.}
+\label{fig:low_cost}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\linewidth,
+  height=5.4cm,
+  xlabel={\footnotesize\sffamily Trained Communication Penalty $\lambda$},
+  ylabel={\footnotesize\sffamily Gain over \texttt{Never-Ask} ($\Delta V_{\text{test}}$)},
+  xmin=0.02, xmax=0.53,
+  ymin=0.05, ymax=0.16,
+  xtick={0.05, 0.20, 0.50},
+  xticklabels={{$0.05$ (Cheap)},{$0.20$ (Moderate)},{$0.50$ (Scarce)}},
+  xticklabel style={font=\scriptsize\sffamily},
+  yticklabel style={font=\scriptsize\sffamily},
+  ymajorgrids=true,
+  xmajorgrids=true,
+  grid style={dashed, gray!30},
+  legend style={font=\scriptsize\sffamily, at={(0.03,0.04)}, anchor=south west, fill=white, fill opacity=0.88, draw=gray!40}
+]
+% Tree-PPO: 0.6551-0.5390=0.1161, 0.6390-0.5031=0.1359, 0.5601-0.4312=0.1289
+\addplot[color=SageTeal, mark=square*, thick, mark size=2.4pt] coordinates {
+  (0.05, 0.1161)
+  (0.20, 0.1359)
+  (0.50, 0.1289)
+};
+\addlegendentry{Tree-PPO (All-Action)}
+
+% DPO: 0.6784-0.5390=0.1394, 0.6276-0.5031=0.1245, 0.5002-0.4312=0.0690
+\addplot[color=SageCrimson, mark=*, thick, mark size=2.4pt] coordinates {
+  (0.05, 0.1394)
+  (0.20, 0.1245)
+  (0.50, 0.0690)
+};
+\addlegendentry{DPO (Pairwise)}
+
+% SFT: 0.6551-0.5390=0.1161, 0.6143-0.5031=0.1112, 0.5328-0.4312=0.1016
+\addplot[color=SageSlate, mark=triangle*, dashed, thick, mark size=2.6pt] coordinates {
+  (0.05, 0.1161)
+  (0.20, 0.1112)
+  (0.50, 0.1016)
+};
+\addlegendentry{SFT (Argmax)}
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{The cost-regime crossover:} Pairwise DPO excels when communication is cheap ($\lambda=0.05$) but collapses into over-conservatism when communication is scarce ($\lambda=0.50$). Counterfactual Tree-PPO dominates at $\lambda \ge 0.20$.}
+\label{fig:crossover_curve}
+\end{subfigure}
+\caption{\textbf{Headline empirical findings on Qwen3-8B.} (a) Live multi-step evaluation in \texttt{VecCommEnv}. (b) Held-out counterfactual test gain $\Delta V_{\text{test}} = V_{\text{greedy}}(\pi_\theta) - V(\texttt{never\_ask})$ across models trained specifically for each communication budget $\lambda \in \{0.05, 0.20, 0.50\}$.}
+\label{fig:crossover}
+\end{figure}

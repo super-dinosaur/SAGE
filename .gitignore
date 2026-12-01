@@ -13,4 +13,15 @@ runs/*.log
 
 # mock run is regenerated in ~1s:  python3 -m commtree build --config configs/mock.yaml --out runs/mock
 runs/mock/
+runs/mock_demo/
 runs/tmp/
+
+# model checkpoints & experiment logs
+checkpoints
+checkpoints/
+wandb/
+*.log
+
+docs/
+CLAUDE.md
+*.zip

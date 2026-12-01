@@ -1,0 +1,18 @@
+{
+  "lam": 0.5,
+  "mu": 0.01,
+  "options": {
+    "z": 2.0,
+    "low_conf": "mark",
+    "balance": true,
+    "nocomm_ratio": 2.0,
+    "ipw": false,
+    "max_pairs": 2
+  },
+  "counts": {
+    "decisions": 16,
+    "sft": 16,
+    "dpo": 27,
+    "rl": 16
+  }
+}

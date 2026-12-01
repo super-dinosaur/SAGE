@@ -1,0 +1,427 @@
+{
+  "summary": {
+    "n_scenarios": 80,
+    "scenario_types": {
+      "B_key/missing": 19,
+      "B_key/stale": 6,
+      "C_key/missing": 16,
+      "C_key/stale": 9,
+      "A_self": 24,
+      "C_key/stale/cross": 2,
+      "B_key/stale/cross": 2,
+      "C_key/missing/cross": 1,
+      "B_key/missing/cross": 1
+    },
+    "n_decision_points": 272,
+    "nodes_by_depth": {
+      "0": 141,
+      "1": 131
+    },
+    "nodes_by_scenario_type": {
+      "B_key": 107,
+      "C_key": 92,
+      "A_self": 73
+    },
+    "siblings_complete_frac": 1.0,
+    "n_rollouts": 3906,
+    "need_info_frac": 0.7022,
+    "sample_prob_values": [
+      0.25,
+      0.85,
+      1.0
+    ],
+    "behavior_policy_unforced": {
+      "success": 0.8625,
+      "cost": 0.1552,
+      "asks_per_episode": 1.5875
+    },
+    "api_stats": {
+      "api_calls": 26338,
+      "cache_hits": 882,
+      "errors": 0,
+      "by_role": {
+        "A": 20272,
+        "C": 2251,
+        "B": 3023,
+        "pruner": 792
+      }
+    }
+  },
+  "headroom": {
+    "oracle": {
+      "value": 0.8997,
+      "success": 0.9436,
+      "cost": 0.1543,
+      "n_states": 272
+    },
+    "never_ask": {
+      "value": 0.6859,
+      "success": 0.7315,
+      "cost": 0.1268,
+      "n_states": 272
+    },
+    "always_B": {
+      "value": 0.7541,
+      "success": 0.809,
+      "cost": 0.2334,
+      "n_states": 272
+    },
+    "always_C": {
+      "value": 0.7771,
+      "success": 0.8366,
+      "cost": 0.2735,
+      "n_states": 272
+    },
+    "always_ask_best": {
+      "value": 0.8423,
+      "success": 0.8936,
+      "cost": 0.2106,
+      "n_states": 272
+    }
+  },
+  "leakage": {
+    "nodes_checked": 272,
+    "leaks": [],
+    "n_leaks": 0,
+    "reply_warnings": [],
+    "n_reply_warnings": 0
+  },
+  "sweep": [
+    {
+      "lam": 0.0,
+      "policy": "oracle",
+      "value": 0.9076,
+      "success": 0.9436,
+      "cost": 0.1609,
+      "n_states": 272
+    },
+    {
+      "lam": 0.0,
+      "policy": "never_ask",
+      "value": 0.6923,
+      "success": 0.7315,
+      "cost": 0.1268,
+      "n_states": 272
+    },
+    {
+      "lam": 0.0,
+      "policy": "always_B",
+      "value": 0.7657,
+      "success": 0.809,
+      "cost": 0.2334,
+      "n_states": 272
+    },
+    {
+      "lam": 0.0,
+      "policy": "always_C",
+      "value": 0.7908,
+      "success": 0.8366,
+      "cost": 0.2735,
+      "n_states": 272
+    },
+    {
+      "lam": 0.0,
+      "policy": "always_ask_best",
+      "value": 0.8528,
+      "success": 0.8936,
+      "cost": 0.2121,
+      "n_states": 272
+    },
+    {
+      "lam": 0.0,
+      "policy": "_labels",
+      "n_NO_COMM": 94,
+      "n_ASK_B": 98,
+      "n_ASK_C": 80,
+      "n_high_conf": 172
+    },
+    {
+      "lam": 0.05,
+      "policy": "oracle",
+      "value": 0.8997,
+      "success": 0.9436,
+      "cost": 0.1543,
+      "n_states": 272
+    },
+    {
+      "lam": 0.05,
+      "policy": "never_ask",
+      "value": 0.6859,
+      "success": 0.7315,
+      "cost": 0.1268,
+      "n_states": 272
+    },
+    {
+      "lam": 0.05,
+      "policy": "always_B",
+      "value": 0.7541,
+      "success": 0.809,
+      "cost": 0.2334,
+      "n_states": 272
+    },
+    {
+      "lam": 0.05,
+      "policy": "always_C",
+      "value": 0.7771,
+      "success": 0.8366,
+      "cost": 0.2735,
+      "n_states": 272
+    },
+    {
+      "lam": 0.05,
+      "policy": "always_ask_best",
+      "value": 0.8423,
+      "success": 0.8936,
+      "cost": 0.2106,
+      "n_states": 272
+    },
+    {
+      "lam": 0.05,
+      "policy": "_labels",
+      "n_NO_COMM": 103,
+      "n_ASK_B": 93,
+      "n_ASK_C": 76,
+      "n_high_conf": 212
+    },
+    {
+      "lam": 0.1,
+      "policy": "oracle",
+      "value": 0.8921,
+      "success": 0.9436,
+      "cost": 0.1487,
+      "n_states": 272
+    },
+    {
+      "lam": 0.1,
+      "policy": "never_ask",
+      "value": 0.6796,
+      "success": 0.7315,
+      "cost": 0.1268,
+      "n_states": 272
+    },
+    {
+      "lam": 0.1,
+      "policy": "always_B",
+      "value": 0.7424,
+      "success": 0.809,
+      "cost": 0.2334,
+      "n_states": 272
+    },
+    {
+      "lam": 0.1,
+      "policy": "always_C",
+      "value": 0.7634,
+      "success": 0.8366,
+      "cost": 0.2735,
+      "n_states": 272
+    },
+    {
+      "lam": 0.1,
+      "policy": "always_ask_best",
+      "value": 0.8318,
+      "success": 0.8936,
+      "cost": 0.2106,
+      "n_states": 272
+    },
+    {
+      "lam": 0.1,
+      "policy": "_labels",
+      "n_NO_COMM": 118,
+      "n_ASK_B": 78,
+      "n_ASK_C": 76,
+      "n_high_conf": 213
+    },
+    {
+      "lam": 0.2,
+      "policy": "oracle",
+      "value": 0.8775,
+      "success": 0.9436,
+      "cost": 0.1453,
+      "n_states": 272
+    },
+    {
+      "lam": 0.2,
+      "policy": "never_ask",
+      "value": 0.6669,
+      "success": 0.7315,
+      "cost": 0.1268,
+      "n_states": 272
+    },
+    {
+      "lam": 0.2,
+      "policy": "always_B",
+      "value": 0.7191,
+      "success": 0.809,
+      "cost": 0.2334,
+      "n_states": 272
+    },
+    {
+      "lam": 0.2,
+      "policy": "always_C",
+      "value": 0.7361,
+      "success": 0.8366,
+      "cost": 0.2735,
+      "n_states": 272
+    },
+    {
+      "lam": 0.2,
+      "policy": "always_ask_best",
+      "value": 0.8108,
+      "success": 0.8936,
+      "cost": 0.2097,
+      "n_states": 272
+    },
+    {
+      "lam": 0.2,
+      "policy": "_labels",
+      "n_NO_COMM": 125,
+      "n_ASK_B": 72,
+      "n_ASK_C": 75,
+      "n_high_conf": 222
+    },
+    {
+      "lam": 0.5,
+      "policy": "oracle",
+      "value": 0.8339,
+      "success": 0.9436,
+      "cost": 0.1453,
+      "n_states": 272
+    },
+    {
+      "lam": 0.5,
+      "policy": "never_ask",
+      "value": 0.6289,
+      "success": 0.7315,
+      "cost": 0.1268,
+      "n_states": 272
+    },
+    {
+      "lam": 0.5,
+      "policy": "always_B",
+      "value": 0.6491,
+      "success": 0.809,
+      "cost": 0.2334,
+      "n_states": 272
+    },
+    {
+      "lam": 0.5,
+      "policy": "always_C",
+      "value": 0.654,
+      "success": 0.8366,
+      "cost": 0.2735,
+      "n_states": 272
+    },
+    {
+      "lam": 0.5,
+      "policy": "always_ask_best",
+      "value": 0.7479,
+      "success": 0.8936,
+      "cost": 0.2094,
+      "n_states": 272
+    },
+    {
+      "lam": 0.5,
+      "policy": "_labels",
+      "n_NO_COMM": 125,
+      "n_ASK_B": 72,
+      "n_ASK_C": 75,
+      "n_high_conf": 220
+    },
+    {
+      "lam": 1.0,
+      "policy": "oracle",
+      "value": 0.7613,
+      "success": 0.9433,
+      "cost": 0.1449,
+      "n_states": 272
+    },
+    {
+      "lam": 1.0,
+      "policy": "never_ask",
+      "value": 0.5655,
+      "success": 0.7315,
+      "cost": 0.1268,
+      "n_states": 272
+    },
+    {
+      "lam": 1.0,
+      "policy": "always_B",
+      "value": 0.5324,
+      "success": 0.809,
+      "cost": 0.2334,
+      "n_states": 272
+    },
+    {
+      "lam": 1.0,
+      "policy": "always_C",
+      "value": 0.5173,
+      "success": 0.8366,
+      "cost": 0.2735,
+      "n_states": 272
+    },
+    {
+      "lam": 1.0,
+      "policy": "always_ask_best",
+      "value": 0.6434,
+      "success": 0.8919,
+      "cost": 0.2076,
+      "n_states": 272
+    },
+    {
+      "lam": 1.0,
+      "policy": "_labels",
+      "n_NO_COMM": 127,
+      "n_ASK_B": 72,
+      "n_ASK_C": 73,
+      "n_high_conf": 226
+    },
+    {
+      "lam": 2.0,
+      "policy": "oracle",
+      "value": 0.6196,
+      "success": 0.9339,
+      "cost": 0.1387,
+      "n_states": 272
+    },
+    {
+      "lam": 2.0,
+      "policy": "never_ask",
+      "value": 0.4387,
+      "success": 0.7315,
+      "cost": 0.1268,
+      "n_states": 272
+    },
+    {
+      "lam": 2.0,
+      "policy": "always_B",
+      "value": 0.299,
+      "success": 0.809,
+      "cost": 0.2334,
+      "n_states": 272
+    },
+    {
+      "lam": 2.0,
+      "policy": "always_C",
+      "value": 0.2438,
+      "success": 0.8366,
+      "cost": 0.2735,
+      "n_states": 272
+    },
+    {
+      "lam": 2.0,
+      "policy": "always_ask_best",
+      "value": 0.437,
+      "success": 0.8863,
+      "cost": 0.2042,
+      "n_states": 272
+    },
+    {
+      "lam": 2.0,
+      "policy": "_labels",
+      "n_NO_COMM": 132,
+      "n_ASK_B": 74,
+      "n_ASK_C": 66,
+      "n_high_conf": 223
+    }
+  ]
+}

@@ -16,16 +16,27 @@ Raw stats only (R_task, C_comm, n_steps per rollout). λ is applied at export ti
 """
 from __future__ import annotations
 
+import copy
 import math
 import random
+import time
+from pathlib import Path
 from typing import Any, Generator
 
 from .backends import Request, Response, Router, parse_label
 from .policies import Policies
 from .pruners import LLMPruner, Pruner, ThresholdPruner, q_values
-from .utils import ACTIONS, derive_seed, mean, pstd, read_json, stable_hash, stderr
+from .utils import ACTIONS, DEFAULT_MU, derive_seed, mean, pstd, read_json, stable_hash, stderr, write_json, write_jsonl
 
 SCHEMA_VERSION = "commtree/1"
+
+
+def _strip_runtime_state(obj: Any) -> Any:
+    if isinstance(obj, dict):
+        return {k: _strip_runtime_state(v) for k, v in obj.items() if not k.startswith("_")}
+    if isinstance(obj, list):
+        return [_strip_runtime_state(x) for x in obj]
+    return obj
 
 
 class DataTree:
@@ -33,7 +44,8 @@ class DataTree:
                  n: int = 3, m: int = 3, api: Router | None = None, policy: Policies | None = None, K: int = 8,
                  max_steps: int = 20, pruner: Pruner | None = None, keep_pruned_scores: bool = True, seed: int = 0,
                  max_api_calls: int | None = None, task=None, k_init: int | None = None, lam_gen: float = 0.05,
-                 early_stop_z: float = 2.0):
+                 early_stop_z: float = 2.0, dedup_states: bool = True, checkpoint_dir: str | None = None,
+                 verbose: bool = False):
         if task is None:
             from .tasks.communication import CommunicationTask
             task = CommunicationTask(max_steps=max_steps)
@@ -55,6 +67,11 @@ class DataTree:
         self.k_init = k_init if (k_init and k_init < K) else None
         self.lam_gen = getattr(self.pruner, "lam", lam_gen)
         self.early_stop_z = early_stop_z
+        self.dedup_states = bool(dedup_states)
+        self.checkpoint_dir = checkpoint_dir
+        self.verbose = bool(verbose)
+        self.n_deduped_nodes = 0
+        self._seen_states: dict[str, set[str]] = {}
         self.trees: list[dict] = []
         self.trajectories: dict[str, dict] = {}
         self._built = False
@@ -65,8 +82,8 @@ class DataTree:
         return {
             "schema": SCHEMA_VERSION, "desc": self.desc, "task": self.task.name, "n": self.n, "m": self.m, "K": self.K,
             "k_init": self.k_init, "max_steps": self.max_steps, "seed": self.seed,
-            "keep_pruned_scores": self.keep_pruned_scores, "pruner": self.pruner.config(),
-            "lam_gen": self.lam_gen, "early_stop_z": self.early_stop_z,
+            "keep_pruned_scores": self.keep_pruned_scores, "dedup_states": self.dedup_states,
+            "pruner": self.pruner.config(), "lam_gen": self.lam_gen, "early_stop_z": self.early_stop_z,
             "behavior_policy": self.policy.continuation,
             "exploration": {k: getattr(ex, k) for k in ex.__dataclass_fields__},
             "tokenizer": getattr(self.task, "tokenizer", None),
@@ -148,12 +165,50 @@ class DataTree:
         return results
 
     # ================================================================ build
+    def _register_unique_state(self, scenario_id: str, policy_input: str) -> bool:
+        if not self.dedup_states:
+            return True
+        h = stable_hash(policy_input, 24)
+        bucket = self._seen_states.setdefault(scenario_id, set())
+        if h in bucket:
+            self.n_deduped_nodes += 1
+            return False
+        bucket.add(h)
+        return True
+
+    def _save_partial(self, reuse: dict, new_trees: dict, stage: str) -> None:
+        if not self.checkpoint_dir:
+            return
+        p = Path(self.checkpoint_dir)
+        p.mkdir(parents=True, exist_ok=True)
+        trees_now = [reuse.get(sc["scenario_id"]) or _strip_runtime_state(new_trees[sc["scenario_id"]])
+                     for sc in self.scenarios if sc["scenario_id"] in reuse or sc["scenario_id"] in new_trees]
+        cfg = self.config()
+        write_json(p / "tree.partial.json", {
+            "meta": {
+                "config": cfg, "config_hash": stable_hash(cfg), "n_scenarios": len(trees_now),
+                "stage": stage, "api_stats": self.api.stats(), "n_deduped_nodes": self.n_deduped_nodes,
+            },
+            "trees": trees_now,
+        })
+
     def build(self) -> "DataTree":
+        t0 = time.time()
+        self._seen_states = {}
+        self.n_deduped_nodes = 0
         reuse = {}
         if self.sub:
             if self.sub.get("meta", {}).get("config_hash") == stable_hash(self.config()):
                 reuse = {t["scenario_id"]: t for t in self.sub.get("trees", [])}
         todo = [sc for sc in self.scenarios if sc["scenario_id"] not in reuse]
+
+        if self.checkpoint_dir:
+            p = Path(self.checkpoint_dir)
+            p.mkdir(parents=True, exist_ok=True)
+            write_jsonl(p / "scenarios.jsonl", self.scenarios)
+
+        if self.verbose:
+            print(f"[commtree] starting build: {len(self.scenarios)} scenarios ({len(reuse)} reused, {len(todo)} todo)", flush=True)
 
         # ---- layer -1: behaviour runs
         gens = [self._episode(self.task.initial_state(sc), None, derive_seed(self.seed, sc["scenario_id"], "behavior"),
@@ -165,15 +220,32 @@ class DataTree:
             tid = f"{sc['scenario_id']}.behavior"
             self.trajectories[tid] = self._traj_record(tid, sc, None, None, None, out)
             snaps = out["snaps"][: ex.max_roots_per_scenario] if ex.max_roots_per_scenario else out["snaps"]
-            roots = [self._make_node(sc, s, f"{sc['scenario_id']}_t{s['step']}", 0, None) for s in snaps]
+            roots = []
+            for s in snaps:
+                cand = self._make_node(sc, s, f"{sc['scenario_id']}_t{s['step']}", 0, None)
+                if self._register_unique_state(sc["scenario_id"], cand["policy_input"]):
+                    roots.append(cand)
             new_trees[sc["scenario_id"]] = {"scenario_id": sc["scenario_id"], "scenario_type": sc["scenario_type"],
                                             "behavior_trajectory_id": tid, "behavior_result": out["result"], "roots": roots}
             layer += roots
 
+        self._save_partial(reuse, new_trees, stage="behavior_done")
+        if self.verbose:
+            print(f"[commtree] behavior layer done ({time.time() - t0:.1f}s): {len(layer)} root nodes | api={self.api.stats()}", flush=True)
+
         for depth in range(self.n):
             if not layer:
                 break
+            lt0 = time.time()
+            n_cur = len(layer)
             layer = self._process_layer(layer, depth)
+            self._save_partial(reuse, new_trees, stage=f"depth_{depth}_done")
+            if self.verbose:
+                print(
+                    f"[commtree] depth {depth + 1}/{self.n} done ({time.time() - lt0:.1f}s): "
+                    f"processed={n_cur} -> next_layer={len(layer)} deduped={self.n_deduped_nodes} | api={self.api.stats()}",
+                    flush=True,
+                )
 
         self.trees = [reuse.get(sc["scenario_id"]) or new_trees[sc["scenario_id"]] for sc in self.scenarios]
         self._built = True
@@ -271,6 +343,8 @@ class DataTree:
                 for s in snaps[: self.policy.exploration.max_children_per_branch]:
                     child = self._make_node(sc, s, f"{node['state_id']}.{a}_t{s['step']}", depth + 1,
                                             {"state_id": node["state_id"], "action": a})
+                    if not self._register_unique_state(sc["scenario_id"], child["policy_input"]):
+                        continue
                     c["subtree"].append(child)
                     nxt.append(child)
         for node in nodes:
@@ -333,7 +407,7 @@ class DataTree:
                 "k": k, "seed": seed, "result": out["result"], "events": out["events"]}
 
     # ================================================================ output
-    def get_data(self, fmt: str = "json", lam: float = 0.05, mu: float = 0.0, **kw):
+    def get_data(self, fmt: str = "json", lam: float = 0.05, mu: float = DEFAULT_MU, **kw):
         if not self._built:
             raise RuntimeError("call build() first")
         raw = self.raw()
@@ -344,13 +418,15 @@ class DataTree:
 
     def raw(self) -> dict:
         cfg = self.config()
-        return {"meta": {"config": cfg, "config_hash": stable_hash(cfg), "n_scenarios": len(self.scenarios)},
-                "trees": self.trees}
+        return {
+            "meta": {
+                "config": cfg, "config_hash": stable_hash(cfg), "n_scenarios": len(self.scenarios),
+                "n_deduped_nodes": self.n_deduped_nodes,
+            },
+            "trees": self.trees,
+        }
 
     def save(self, out_dir: str) -> dict:
-        from pathlib import Path
-
-        from .utils import write_json, write_jsonl
         p = Path(out_dir)
         p.mkdir(parents=True, exist_ok=True)
         raw = self.raw()
@@ -358,6 +434,9 @@ class DataTree:
         write_json(p / "tree.json", raw)
         write_jsonl(p / "trajectories.jsonl", (self.trajectories[k] for k in sorted(self.trajectories)))
         write_jsonl(p / "scenarios.jsonl", self.scenarios)
+        partial = p / "tree.partial.json"
+        if partial.exists():
+            partial.unlink()
         return {"tree": str(p / "tree.json"), "trajectories": str(p / "trajectories.jsonl"), "scenarios": str(p / "scenarios.jsonl")}
 
 

@@ -1,0 +1,43 @@
+# Two-stage end-to-end offline pipeline: Stage 1 SFT Warm-Start -> Stage 2 Counterfactual Tree-PPO.
+# Runs completely offline on GPU once DataTree data has been generated (zero external API calls).
+algo: pipeline
+name: qwen_sft_then_treeppo
+output_dir: checkpoints
+seed: 0
+lam: 0.05
+mu: 0.01
+eval_after_train: false
+
+data:
+  run_dir: runs/qwen3_dashscope_80
+  auto_split: true
+  split_ratios: [0.8, 0.1, 0.1]
+
+model:
+  type: hf
+  model_name_or_path: Qwen/Qwen3-8B
+  merge_init_adapter: true
+  use_lora: true
+  lora_r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  lora_target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+  dtype: auto
+  gradient_checkpointing: true
+  max_length: 1536
+  micro_batch_size: 4
+  enable_thinking: false
+  act_mode: base_adapter_off
+
+stages:
+  - algo: sft
+    name: qwen_stage1_sft
+    train: {epochs: 2, batch_size: 16, lr: 0.0001}
+  - algo: tree_ppo
+    name: qwen_stage2_tree_ppo
+    ppo: {mode: tree, surrogate: all_actions, clip_eps: 0.2, kl_coef: 0.03}
+    train: {epochs: 4, batch_size: 16, lr: 0.00003}
+
+logging:
+  backends: [jsonl, wandb]
+  wandb_project: SAGE

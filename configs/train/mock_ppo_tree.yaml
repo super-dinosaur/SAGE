@@ -1,0 +1,48 @@
+# Fast offline Counterfactual Tree-PPO config (zero rollout calls during training).
+algo: tree_ppo
+name: mock_tree_ppo
+output_dir: checkpoints
+seed: 0
+lam: 0.05
+mu: 0.01
+eval_after_train: true
+
+data:
+  run_dir: runs/mock
+  auto_split: true
+  split_ratios: [0.7, 0.15, 0.15]
+
+model:
+  type: linear_softmax
+  hash_dim: 512
+  temperature: 1.0
+  weight_decay: 0.0001
+  # init_from: checkpoints/mock_sft/best   # optional SFT warm-start
+
+ppo:
+  mode: tree
+  surrogate: all_actions     # all_actions (Rao-Blackwellized, zero action-sample variance) | uniform
+  clip_eps: 0.25
+  kl_coef: 0.02
+  ent_coef: 0.005
+  target_kl: 0.15
+  contrast_frac: [0.3, 0.5]
+  use_ipw: true
+  refresh_old_every: 5
+
+train:
+  epochs: 25
+  batch_size: 16
+  lr: 0.05
+  min_lr: 0.005
+  lr_schedule: cosine
+  warmup_ratio: 0.05
+  max_grad_norm: 2.0
+  eval_every: 2
+
+backends:
+  default: {type: mock}
+  roles: {A: default, B: default, C: default, pruner: default}
+
+logging:
+  backends: [jsonl]

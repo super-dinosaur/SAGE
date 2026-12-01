@@ -1,0 +1,129 @@
+% sage_preprint.sty — Clean Modern AI-Lab Preprint Style (Overleaf Ready)
+% Compatible with both pdfLaTeX (English) and XeLaTeX (Chinese + English).
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{sage_preprint}[2026/11/25 SAGE Technical Report Style]
+
+% Page geometry
+\RequirePackage[letterpaper, top=1.0in, bottom=1.05in, left=1.05in, right=1.05in]{geometry}
+
+% Colors (must load before tikz/pgfplots/tcolorbox)
+\RequirePackage[dvipsnames,table]{xcolor}
+\definecolor{SagePrimary}{HTML}{1B4F72}
+\definecolor{SageAccent}{HTML}{2E86C1}
+\definecolor{SageTeal}{HTML}{117864}
+\definecolor{SageAmber}{HTML}{D68910}
+\definecolor{SageCrimson}{HTML}{C0392B}
+\definecolor{SageSlate}{HTML}{566573}
+\definecolor{SageBg}{HTML}{F4F7FA}
+\definecolor{SageBorder}{HTML}{D6EAF8}
+
+% Engine-aware font setup
+\RequirePackage{iftex}
+\ifPDFTeX
+  \RequirePackage[utf8]{inputenc}
+  \RequirePackage[T1]{fontenc}
+  \RequirePackage[sc]{mathpazo}
+  \RequirePackage[scaled=0.88]{helvet}
+  \RequirePackage{courier}
+  \RequirePackage{microtype}
+\fi
+\linespread{1.07}
+
+% Core math, tables, lists, graphics
+\RequirePackage{amsmath,amssymb,mathtools}
+\RequirePackage{booktabs,multirow,array,tabularx}
+\RequirePackage{enumitem}
+\RequirePackage{graphicx}
+\RequirePackage{caption,subcaption}
+\captionsetup{font={small}, labelfont={bf,color=SagePrimary}, labelsep=period}
+
+% Vector diagrams & plots
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit,backgrounds}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% Callout boxes
+\RequirePackage[skins,breakable]{tcolorbox}
+
+\newtcolorbox{storybox}[1][]{
+  enhanced,
+  breakable,
+  colback=SageBg,
+  colframe=SageAccent,
+  boxrule=0.8pt,
+  leftrule=3.5pt,
+  arc=3pt,
+  left=10pt, right=10pt, top=8pt, bottom=8pt,
+  fonttitle=\bfseries\sffamily\color{SagePrimary},
+  coltitle=SagePrimary,
+  attach title to upper={\par\smallskip},
+  #1
+}
+
+\newtcolorbox{takeawaybox}[1][]{
+  enhanced,
+  breakable,
+  colback=SageTeal!6!white,
+  colframe=SageTeal,
+  boxrule=0.7pt,
+  leftrule=3.5pt,
+  arc=3pt,
+  left=10pt, right=10pt, top=7pt, bottom=7pt,
+  fonttitle=\bfseries\sffamily\color{SageTeal!85!black},
+  attach title to upper={\par\smallskip},
+  #1
+}
+
+% Section & header styling
+\RequirePackage{titlesec}
+\titleformat{\section}
+  {\Large\bfseries\sffamily\color{SagePrimary}}
+  {\thesection}{0.65em}{}
+  [\vspace{2pt}{\color{SageAccent!45}\titlerule[0.8pt]}]
+\titleformat{\subsection}
+  {\large\bfseries\sffamily\color{SagePrimary!90!black}}
+  {\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}
+  {\normalsize\bfseries\sffamily\color{SageSlate!90!black}}
+  {\thesubsubsection}{0.5em}{}
+
+\RequirePackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\sffamily\color{SageSlate} SAGE: Cost-Aware Multi-Agent Communication via Counterfactual Trees}
+\fancyhead[R]{\footnotesize\sffamily\color{SageSlate}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{SageBorder}\leaders\hrule height \headrulewidth\hfill}}
+
+% Hyperlinks & bibliography
+\RequirePackage[numbers,sort&compress]{natbib}
+\RequirePackage[
+  colorlinks=true,
+  linkcolor=SagePrimary,
+  citecolor=SageAccent,
+  urlcolor=SageAccent
+]{hyperref}
+
+% Custom title banner command
+\newcommand{\sagetitle}[4]{%
+  \thispagestyle{empty}%
+  \noindent
+  \begin{tcolorbox}[
+    enhanced,
+    colback=SagePrimary!4!white,
+    colframe=SagePrimary!80!black,
+    boxrule=0.9pt,
+    top=14pt, bottom=14pt, left=14pt, right=14pt,
+    arc=4pt
+  ]
+    {\footnotesize\sffamily\bfseries\color{SageAccent} TECHNICAL REPORT \;\textbullet\; SELECTIVE MULTI-AGENT INTERACTION}\par\vspace{6pt}
+    {\LARGE\bfseries\sffamily\color{SagePrimary} #1 \par}\vspace{8pt}
+    {\normalsize #2 \par}\vspace{4pt}
+    {\small\color{SageSlate} #3 \par}\vspace{6pt}
+    {\footnotesize\ttfamily\color{SagePrimary} #4}
+  \end{tcolorbox}
+  \vspace{6pt}
+}
+
+\endinput

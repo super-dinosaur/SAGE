@@ -1,0 +1,12 @@
+# Dependencies for full LLM policy training (SFT / DPO / PPO) on GPU nodes.
+# Core data generation still requires only requirements.txt (PyYAML + stdlib).
+pyyaml>=6.0
+numpy>=1.24
+torch>=2.1.0
+transformers>=4.40.0
+peft>=0.10.0
+accelerate>=0.29.0
+# Optional logging & tokenizers:
+wandb>=0.16.0
+# tensorboard>=2.15.0
+# tiktoken>=0.6.0

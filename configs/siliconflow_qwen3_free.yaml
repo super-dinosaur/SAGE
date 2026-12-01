@@ -34,8 +34,8 @@ backends:
     extra: {enable_thinking: false}
   roles:
     A: default
-    B: {type: openai_compat, model: Qwen/Qwen3-8B, base_url: https://api.siliconflow.cn/v1, api_key_env: SILICONFLOW_API_KEY, temperature: 0.3, max_concurrency: 8, timeout: 90, logprobs: false, extra: {enable_thinking: false}}
-    C: {type: openai_compat, model: Qwen/Qwen3-8B, base_url: https://api.siliconflow.cn/v1, api_key_env: SILICONFLOW_API_KEY, temperature: 0.3, max_concurrency: 8, timeout: 90, logprobs: false, extra: {enable_thinking: false}}
+    B: {type: openai_compat, model: Qwen/Qwen3-8B, base_url: https://api.siliconflow.cn/v1, api_key_env: SILICONFLOW_API_KEY, temperature: 0.0, max_concurrency: 8, timeout: 90, logprobs: false, extra: {enable_thinking: false}}
+    C: {type: openai_compat, model: Qwen/Qwen3-8B, base_url: https://api.siliconflow.cn/v1, api_key_env: SILICONFLOW_API_KEY, temperature: 0.0, max_concurrency: 8, timeout: 90, logprobs: false, extra: {enable_thinking: false}}
     pruner: {type: openai_compat, model: Qwen/Qwen3-8B, base_url: https://api.siliconflow.cn/v1, api_key_env: SILICONFLOW_API_KEY, temperature: 0.0, max_concurrency: 8, timeout: 90, logprobs: false, extra: {enable_thinking: false}}
 
 cache: runs/cache_qwen3_free.sqlite

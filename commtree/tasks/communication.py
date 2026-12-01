@@ -323,7 +323,13 @@ class CommunicationTask(Task):
         s = state  # mutate in place; callers clone before branching
         t = action["type"]
         if t == "lookup":
-            s["history"].append({"type": "lookup", "query": action["content"], "result": self.lookup(s, action["content"])})
+            q_norm = action["content"].strip().lower()
+            already = any(h["type"] == "lookup" and h["query"].strip().lower() == q_norm for h in s["history"])
+            res = self.lookup(s, action["content"])
+            if already:
+                res = (f"{res} (Already searched '{action['content']}' earlier; repeating the same LOOKUP will not "
+                       "return new notes. Search a different entity, ask B or C, or submit ANSWER.)")
+            s["history"].append({"type": "lookup", "query": action["content"], "result": res})
         elif t == "ask":
             to = action["to"]
             tok = self.count_tokens(action["content"]) + self.count_tokens(action["reply"])
@@ -415,11 +421,30 @@ class CommunicationTask(Task):
 
     def responder_messages(self, state: dict, role: str, question: str) -> list[dict]:
         o = self.observe(state, role)
-        mem = "\n".join(f"A: {m['question']}\nYou: {m['reply']}" for m in o["memory"]) or "(no earlier messages)"
-        system = (f"You are agent {role} ({o['description']}). Answer agent A truthfully and concisely using only "
-                  "your records. If your records do not contain the answer, say you don't know. Never invent facts.")
-        user = ("Your private records:\n" + "\n".join(o["db"]) + f"\n\nEarlier conversation with A:\n{mem}\n\n"
-                f"A asks: {question}\nYour reply:")
+        sc_ents = state.get("_sc", {}).get("entities", [])
+        mem_txt = "\n".join(f"A: {m['question']}\nYou: {m['reply']}" for m in o["memory"])
+        search_ctx = (question + "\n" + mem_txt).lower()
+        mentioned = [e for e in sc_ents if e.lower() in search_ctx]
+
+        if mentioned:
+            matched = [rec for rec in o["db"] if any(e in rec for e in mentioned)]
+            other = [rec for rec in o["db"] if rec not in matched]
+            matched_block = "\n".join(matched) if matched else "(no records in your database mention that person/project)"
+            records_txt = (
+                f"Records mentioning {', '.join(mentioned)}:\n{matched_block}\n\n"
+                f"Other records in your database:\n" + ("\n".join(other) if other else "(none)")
+            )
+        else:
+            records_txt = "Your private records:\n" + "\n".join(o["db"])
+
+        mem = mem_txt or "(no earlier messages)"
+        system = (
+            f"You are agent {role} ({o['description']}). Answer agent A truthfully and concisely using ONLY "
+            "your records. Check the exact person or project name asked about — never attribute a fact about one "
+            "project or person to a different one. If the exact requested fact is not in your records, reply ONLY: "
+            "I don't know."
+        )
+        user = f"{records_txt}\n\nEarlier conversation with A:\n{mem}\n\nA asks: {question}\nYour reply:"
         return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
     @staticmethod

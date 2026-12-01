@@ -1,0 +1,87 @@
+# Alibaba Cloud Bailian / DashScope Qwen3 DataTree generation config.
+# Reads DASHSCOPE_API_KEY from environment or gitignored SAGE/.env automatically.
+# Role A uses fast Qwen3-tier qwen-flash; Roles B, C, and pruner use stronger qwen-plus at temp=0.0
+# to eliminate responder hallucinations (DESIGN.md §3 #5).
+run:
+  seed: 0
+  n: 2
+  m: 3
+  K: 6
+  k_init: 3                 # adaptive rollouts: stops at 3 when NO_COMM is already clearly best
+  max_steps: 8
+  keep_pruned_scores: true
+  dedup_states: true        # skips duplicate (scenario_id, policy_input) states across layers
+  max_api_calls: 100000
+  behavior_policy: qwen-flash@v1
+  lam_gen: 0.05
+
+exploration:
+  p_high: 0.85
+  p_low: 0.25
+  p_root: 1.0
+  need_info_threshold: 0.5
+  max_roots_per_scenario: 2
+  max_children_per_branch: 1
+
+scenarios:
+  n: 80
+  seed: 42
+  mix: {A_self: 0.30, B_key: 0.35, C_key: 0.35}
+  stale_prob: 0.30
+  cross_owner_prob: 0.15
+  two_hop_prob: 0.60
+
+pruner: {type: llm, explore_eps: 0.1}
+
+backends:
+  default:
+    type: openai_compat
+    model: qwen-flash
+    base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+    api_key_env: DASHSCOPE_API_KEY
+    temperature: 0.7
+    max_concurrency: 32
+    timeout: 90
+    max_retries: 6
+    logprobs: true
+    top_logprobs: 5
+    extra: {enable_thinking: false}
+  roles:
+    A: default
+    B:
+      type: openai_compat
+      model: qwen-plus
+      base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api_key_env: DASHSCOPE_API_KEY
+      temperature: 0.0
+      max_concurrency: 20
+      timeout: 90
+      max_retries: 6
+      logprobs: false
+      extra: {enable_thinking: false}
+    C:
+      type: openai_compat
+      model: qwen-plus
+      base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api_key_env: DASHSCOPE_API_KEY
+      temperature: 0.0
+      max_concurrency: 20
+      timeout: 90
+      max_retries: 6
+      logprobs: false
+      extra: {enable_thinking: false}
+    pruner:
+      type: openai_compat
+      model: qwen-plus
+      base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api_key_env: DASHSCOPE_API_KEY
+      temperature: 0.0
+      max_concurrency: 20
+      timeout: 90
+      max_retries: 6
+      logprobs: false
+      extra: {enable_thinking: false}
+
+cache: runs/cache_dashscope_qwen3.sqlite
+cost: {tokenizer: regex}
+export: {lam: 0.05}

@@ -1,0 +1,79 @@
+% figures/fig_dynamics.tex — Training Dynamics (DPO vs IPO & Round-1 vs Round-2)
+\begin{figure}[t]
+\centering
+\begin{subfigure}[t]{0.48\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\linewidth,
+  height=5.2cm,
+  xlabel={\footnotesize\sffamily Training Epoch},
+  ylabel={\footnotesize\sffamily Implicit Margin $\beta \Delta \log (\pi / \pi_{\text{ref}})$},
+  xmin=1, xmax=6,
+  ymin=0, ymax=5.2,
+  xtick={1,2,3,4,5,6},
+  xticklabel style={font=\scriptsize\sffamily},
+  yticklabel style={font=\scriptsize\sffamily},
+  ymajorgrids=true,
+  grid style={dashed, gray!30},
+  legend style={font=\scriptsize\sffamily, at={(0.03,0.96)}, anchor=north west, fill=white, draw=gray!40}
+]
+\addplot[color=SageCrimson, mark=*, thick, mark size=2.2pt] coordinates {
+  (1, 0.955) (2, 3.164) (3, 3.903) (4, 4.002) (5, 4.309) (6, 4.750)
+};
+\addlegendentry{DPO Margin (Unbounded $\to$ Entropy $0.027$)}
+
+\addplot[color=SageAccent, mark=square*, thick, mark size=2.2pt] coordinates {
+  (1, 0.356) (2, 0.434) (3, 0.416) (4, 0.459) (5, 0.450) (6, 0.465)
+};
+\addlegendentry{IPO Margin (Bounded $\approx 0.50$, Val $0.454$)}
+
+\addplot[forget plot, color=SageSlate, dotted, thick] coordinates {(1, 0.50) (6, 0.50)};
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{Why unbounded DPO over-optimizes on 3-action states:} Standard DPO pushes training margins past $4.7$, collapsing policy entropy to $0.027$. IPO stabilizes around its quadratic target ($0.50$), keeping KL low ($0.13$) and raising validation value ($0.409 \to 0.454$).}
+\label{fig:dpo_vs_ipo}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\linewidth,
+  height=5.2cm,
+  ybar,
+  bar width=11pt,
+  ymin=0, ymax=1.08,
+  ylabel={\footnotesize\sffamily Validation Net Value by Scenario Type},
+  symbolic x coords={ASelf,BKey,CKey},
+  xtick=data,
+  xticklabels={{\texttt{A\_self}\\{\tiny(Local Notes)}},{\texttt{B\_key}\\{\tiny(Need People Ops)}},{\texttt{C\_key}\\{\tiny(Need Proj. Office)}}},
+  xticklabel style={align=center, font=\scriptsize\sffamily},
+  yticklabel style={font=\scriptsize\sffamily},
+  ymajorgrids=true,
+  grid style={dashed, gray!30},
+  legend style={font=\scriptsize\sffamily, at={(0.98,0.97)}, anchor=north east, fill=white, draw=gray!40},
+  enlarge x limits=0.25
+]
+\addplot[fill=SageSlate!45, draw=SageSlate, thick] coordinates {
+  (ASelf,0.892) (BKey,0.236) (CKey,0.388)
+};
+\addlegendentry{Round-1 SFT}
+
+\addplot[fill=SageAccent!70, draw=SagePrimary, thick] coordinates {
+  (ASelf,0.892) (BKey,0.400) (CKey,0.358)
+};
+\addlegendentry{Round-1 Tree-PPO}
+
+\addplot[fill=SageTeal!75, draw=SageTeal!90!black, thick] coordinates {
+  (ASelf,0.946) (BKey,0.735) (CKey,0.581)
+};
+\addlegendentry{Round-2 On-Policy Tree-PPO}
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{Closing the distribution-shift loop:} Re-expanding a Round-2 \texttt{DataTree} using the Round-1 trained policy as Agent A lifts unforced task success to $88.8\%$ and drives substantial gains across all three epistemic regimes.}
+\label{fig:round2}
+\end{subfigure}
+\caption{\textbf{Training dynamics from W\&B telemetry.} (a) Preference margin saturation in DPO vs.\ quadratic stability in IPO ($\lambda=0.05$). (b) Iterative improvement from Round-1 offline training to Round-2 on-policy tree expansion.}
+\label{fig:dynamics}
+\end{figure}

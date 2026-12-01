@@ -1,0 +1,55 @@
+# Fast Online Rollout-PPO config stepping VecCommEnv in lock-step (supports GAE or GRPO).
+algo: online_ppo
+name: mock_online_ppo
+output_dir: checkpoints
+seed: 0
+lam: 0.05
+mu: 0.01
+eval_after_train: true
+
+run:
+  max_steps: 10
+
+data:
+  run_dir: runs/mock
+  auto_split: true
+  split_ratios: [0.7, 0.15, 0.15]
+
+model:
+  type: linear_softmax
+  hash_dim: 512
+  temperature: 1.0
+  weight_decay: 0.0001
+  # init_from: checkpoints/mock_sft/best
+
+ppo:
+  mode: online
+  adv_mode: gae              # gae (with per-step cost shaping) | grpo
+  group_size: 4
+  rollout_episodes: 32
+  ppo_epochs: 3
+  step_cost_shaping: true
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  kl_coef: 0.03
+  ent_coef: 0.01
+  vf_coef: 0.5
+  target_kl: 0.12
+
+train:
+  epochs: 15                 # number of rollout-update iterations
+  batch_size: 24
+  lr: 0.02
+  min_lr: 0.002
+  lr_schedule: cosine
+  warmup_ratio: 0.05
+  max_grad_norm: 2.0
+  eval_every: 3
+
+backends:
+  default: {type: mock}
+  roles: {A: default, B: default, C: default, pruner: default}
+
+logging:
+  backends: [jsonl]

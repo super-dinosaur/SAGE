@@ -1,0 +1,251 @@
+% main.tex — SAGE Technical Report (English Edition, Default Overleaf pdfLaTeX)
+\documentclass[11pt,letterpaper]{article}
+\usepackage{sage_preprint}
+
+\begin{document}
+
+\sagetitle
+  {When Is a Question Worth Asking?\\Learning Cost-Aware Multi-Agent Communication via Counterfactual Decision Trees}
+  {\textbf{SAGE Project Team}}
+  {University of Illinois Urbana-Champaign}
+  {Project Repository \& Benchmark: SAGE (Selective Agent Interaction \& Counterfactual Tree Learning)}
+
+% ==============================================================================
+% Executive Abstract & Story Box
+% ==============================================================================
+\begin{storybox}[title={Abstract \& Core Narrative}]
+Multi-agent LLM systems currently operate at two costly extremes: \emph{isolated execution}, where agents guess blindly when private knowledge is incomplete or outdated, and \emph{compulsive collaboration}, where agents broadcast queries at every step regardless of token expense or latency. Human teams succeed through a middle path---\textbf{selective communication}: acting independently when local evidence suffices, recognizing specific epistemic gaps, and consulting the right specialist only when the expected information gain outweighs the cost of asking.
+
+We present \textbf{SAGE}, a framework that formulates multi-agent communication as a sequential value-of-information decision problem and solves it via \textbf{Counterfactual Decision Trees (\texttt{DataTree})}. Rather than collecting isolated trajectories, SAGE branches all candidate interaction choices (\texttt{NO\_COMM}, \texttt{ASK\_B}, \texttt{ASK\_C}) from shared decision states under the executor's own continuation capability, storing decoupled task success, token cost, and turn count. A single tree unlocks exact counterfactual action values across \emph{any} communication price $\lambda$ with zero additional model calls. Across 12 full post-training runs on \texttt{Qwen3-8B} spanning Supervised Fine-Tuning (SFT), Direct Preference Optimization (DPO), Identity Preference Optimization (IPO), Counterfactual All-Action \textbf{Tree-PPO}, Online Rollout-PPO, and Round-2 On-Policy Tree Expansion, three clear lessons emerge:
+\begin{enumerate}[leftmargin=1.4em, itemsep=2pt, topsep=4pt]
+  \item \textbf{SFT learns \emph{who} can help, not \emph{whether} asking is worth the price:} Magnitude-blind cross-entropy induces severe \emph{over-asking} ($6.63$ questions/episode). Value-aware post-training slashes communication volume by \textbf{$68.8\%$} while raising multi-step task success from $75.0\%$ to \textbf{$87.5\%$} ($+30.6\%$ net utility).
+  \item \textbf{A sharp cost-regime crossover separates pairwise DPO from counterfactual RL:} When communication is cheap ($\lambda=0.05$), DPO excels; when communication grows scarce ($\lambda \in \{0.20, 0.50\}$), binary preferences over-penalize asking and collapse into silence, whereas \textbf{All-Action Tree-PPO} preserves quantitative payoff tradeoffs and dominates ($60.5\%$ oracle agreement, $3\text{--}4\times$ faster training).
+  \item \textbf{Closing the loop requires on-policy trees, not unanchored online rollouts:} Naive continued online RL succumbs to immediate-cost avoidance (\texttt{NO\_COMM} $\to 100\%$), whereas re-expanding a Round-2 on-policy \texttt{DataTree} lifts unforced task success to \textbf{$88.8\%$}.
+\end{enumerate}
+\end{storybox}
+
+% ==============================================================================
+% 1. Introduction
+% ==============================================================================
+\section{Introduction: The Collaboration Dilemma}
+
+Imagine an analyst---call her \textbf{Agent A}---tasked with answering a multi-hop organizational question such as \emph{``In which city is the lead of Project Orion based?''} Agent A has a private notebook she can search for free. Sometimes her notes contain the complete chain of facts. Sometimes a crucial link is missing. Worse still, sometimes her notes contain a plausible entry stamped \texttt{[as of 2019]} that has silently gone stale. Sitting across the hall are two busy specialists: \textbf{Agent B} (People Operations, who tracks current reporting lines and office locations) and \textbf{Agent C} (Project Office, who tracks project leads and review schedules). Every message exchanged with B or C consumes team bandwidth, tokens, and wall-clock turns.
+
+How should Agent A behave? Contemporary LLM agent architectures largely hard-code the answer~\cite{wu2023autogen,du2023improving}:
+\begin{itemize}[leftmargin=1.5em, itemsep=3pt]
+  \item \textbf{Silent Isolation (\emph{Never Ask}):} Agent A relies exclusively on local retrieval. In our distributed-fact benchmark, solo execution succeeds on self-contained tasks but fails catastrophically whenever facts are missing or stale, yielding just \textbf{$12.5\%$} end-to-end accuracy.
+  \item \textbf{Fixed Routing or Broadcast (\emph{Always Ask}):} Agent A queries teammates reflexively at every turn. While task accuracy rises, communication cost explodes, redundant turns accumulate, and querying the wrong specialist wastes context without resolving uncertainty.
+\end{itemize}
+
+Rational collaboration requires treating communication not as a fixed workflow, but as an \textbf{economic decision under epistemic uncertainty}~\cite{russell1991right}. Before speaking, an effective agent must answer two questions: \emph{Do I genuinely need outside information right now?} And if so, \emph{which teammate holds the missing piece?}
+
+Yet teaching an LLM this selective instinct via standard post-training turns out to be surprisingly subtle. Why? Because in a single historical trajectory, \textbf{we never observe the road not taken}. If Agent A asks B and solves the task, could she have solved it for free by checking one more note? Conversely, if she stays silent and fails three steps later, which specialist should she have asked back at step 1? Without counterfactual supervision, standard learning paradigms fall into systematic traps: supervised imitation over-asks, pairwise preference tuning over-corrects under high costs, and naive online reinforcement learning learns to stay silent to dodge immediate token penalties.
+
+\textbf{SAGE} resolves this credit-assignment bottleneck at its root. By structuring data collection as a \textbf{Counterfactual Decision Tree} that evaluates all three interaction choices from identical states---and pairing it with \textbf{Rao-Blackwellized All-Action Tree-PPO}---we turn selective multi-agent communication into a transparent, cost-controllable learning problem.
+
+\input{figures/fig_overview}
+
+% ==============================================================================
+% 2. Problem Formulation
+% ==============================================================================
+\section{Formulating Selective Multi-Agent Communication}
+
+\paragraph{Team Structure and Decision Space.}
+An episode begins with a task question $q$ over an underlying world state partitioned asymmetrically across executor \textbf{A} and specialists \textbf{B} and \textbf{C}. At each step $t$, given dialogue and tool history $s_t$, Agent A makes a two-stage move:
+\begin{enumerate}[leftmargin=1.5em, itemsep=2pt]
+  \item \textbf{Interaction Decision ($\pi_\theta$):} Select a discrete high-level communication action
+  \begin{equation}
+    a_t \in \mathcal{A} = \{\texttt{NO\_COMM},\; \texttt{ASK\_B},\; \texttt{ASK\_C}\}.
+  \end{equation}
+  \item \textbf{Action Execution:} If $a_t = \texttt{NO\_COMM}$, Agent A either executes a free local \texttt{LOOKUP} on private notes or submits a terminal \texttt{ANSWER}. If $a_t \in \{\texttt{ASK\_B}, \texttt{ASK\_C}\}$, Agent A formulates a natural-language question to the chosen specialist and receives a grounded reply, incurring token communication cost $\Delta C_t = (\text{tokens}_{\text{sent}} + \text{tokens}_{\text{received}})/100$.
+\end{enumerate}
+
+\paragraph{Decoupling ``When to Ask'' from ``How to Speak.''}
+A crucial architectural choice in SAGE is separating the 3-way communication policy $\pi_\theta(a_t \mid s_t)$ from free-form text generation via Low-Rank Adaptation (LoRA)~\cite{hu2022lora}. Because \texttt{ASK\_B} and \texttt{ASK\_C} share BPE prefix tokens in modern tokenizers, SAGE scores exact teacher-forced sequence log-likelihoods $\ell_\theta(s_t, a)$ over full label continuations and normalizes over $\mathcal{A}$:
+\begin{equation}
+  \pi_\theta(a \mid s_t) = \frac{\exp\big(\ell_\theta(s_t, a)\big)}{\sum_{a' \in \mathcal{A}} \exp\big(\ell_\theta(s_t, a')\big)}.
+\end{equation}
+During subsequent question/lookup generation, we toggle the LoRA adapter off (\texttt{base\_adapter\_off}), preserving the base LLM's fluent tool syntax and questioning skill with \emph{zero} duplicate base-model memory.
+
+\paragraph{The Economic Objective (and Why Step Cost $\mu > 0$ Matters).}
+The team seeks a policy $\pi_\theta$ maximizing net utility under communication price $\lambda \ge 0$ and per-step latency cost $\mu > 0$:
+\begin{equation}
+  J_{\lambda, \mu}(\theta) = \mathbb{E}_{\tau \sim \pi_\theta}\!\Big[\, \underbrace{R_{\text{task}}(\tau)}_{\in \{0, 1\}} \;-\; \lambda \underbrace{C_{\text{comm}}(\tau)}_{\text{token volume}} \;-\; \mu \underbrace{n_{\text{steps}}(\tau)}_{\text{turn latency}} \,\Big].
+  \label{eq:objective}
+\end{equation}
+Setting a small positive step penalty ($\mu = 0.01$) is more than a cosmetic detail: when $\mu = 0$, ``wasting a local step before asking B'' achieves the exact same success and communication cost as ``asking B immediately,'' causing tie-breakers that favor \texttt{NO\_COMM} to inadvertently teach the agent to \emph{procrastinate}. A tiny turn cost breaks this symmetry cleanly.
+
+% ==============================================================================
+% 3. Three Traps of Standard Post-Training
+% ==============================================================================
+\section{Why Naive Post-Training Stumbles: Three Failure Modes}
+
+Before introducing SAGE's learning algorithm, it is instructive to understand why standard post-training recipes struggle on selective communication—predictions that our experiments confirm quantitatively:
+
+\begin{enumerate}[leftmargin=1.5em, itemsep=5pt]
+  \item \textbf{Trap 1: SFT Is Blind to Cost Margins (\emph{Over-Asking Bias}).}
+  Supervised fine-tuning trains on the single argmax action $a^\star(s) = \arg\max_a Q(s,a)$. Cross-entropy applies the exact same gradient penalty whether a suboptimal action loses by $0.003$ tokens or forfeits $+1.0$ task success. Whenever local notes are slightly ambiguous, SFT hedges by asking teammates repeatedly.
+
+  \item \textbf{Trap 2: Pairwise DPO Distorts Multi-Action Tradeoffs Across Cost Regimes.}
+  Direct Preference Optimization~\cite{rafailov2023dpo} converts pairs $(a_w \succ a_l)$ into binary log-odds updates. First, its unbounded $-\log\sigma(\beta \Delta)$ loss drives implicit margins toward infinity on small discrete action spaces, collapsing policy entropy~\cite{azar2024ipo}. Second, when communication becomes expensive ($\lambda = 0.50$), many pairwise comparisons pit \texttt{NO\_COMM} against costly \texttt{ASK} branches that failed or barely helped; binary preference updates aggregate these into a blanket aversion to asking, pushing the policy into \emph{over-conservatism}.
+
+  \item \textbf{Trap 3: Unanchored Online RL Falls into Myopic Cost Avoidance.}
+  In live multi-step rollouts, asking a teammate incurs a \emph{guaranteed, immediate} penalty $-\lambda \Delta C_t$, whereas the $+1.0$ task reward arrives only at the end of the episode—and only if subsequent reasoning also succeeds. Without a strong counterfactual prior or tight KL trust region, online policy gradients~\cite{schulman2017ppo,shao2024deepseekmath} quickly discover a deceptive local optimum: never ask anyone ($\texttt{NO\_COMM} \to 100\%$), guaranteeing zero communication cost at the expense of task failure.
+\end{enumerate}
+
+% ==============================================================================
+% 4. Method: SAGE Counterfactual Tree Learning
+% ==============================================================================
+\section{The SAGE Framework: One Tree, Entire Pareto Frontier}
+
+\subsection{Counterfactual \texttt{DataTree} Construction}
+SAGE replaces isolated trajectories with a structured counterfactual tree (Figure~\ref{fig:overview}). First, Agent A executes an unforced rollout on each scenario; candidate states are sampled with higher probability ($p_{\text{high}} = 0.85$) whenever Agent A's own distribution signals uncertainty ($P(\texttt{ASK\_B}) + P(\texttt{ASK\_C}) \ge 0.5$) and lower probability ($p_{\text{low}} = 0.25$) otherwise, preserving exact inverse-propensity weights $w(s) = 1/p(s)$.
+
+At each selected node $s$, SAGE clones the environment and forces all three first actions $a \in \{\texttt{NO\_COMM}, \texttt{ASK\_B}, \texttt{ASK\_C}\}$, running $K$ lock-step Monte Carlo continuations under Agent A's own policy while grounded specialists B and C answer from isolated private databases. Crucially, each rollout records raw $(\hat{R}_{\text{task}}, \hat{C}_{\text{comm}}, \hat{T})$. Consequently, \textbf{for any desired budget $(\lambda, \mu)$, exact counterfactual action values are recovered instantly without re-querying any LLM}:
+\begin{equation}
+  \hat{Q}_{\lambda,\mu}(s, a) = \hat{R}_{\text{task}}(s, a) - \lambda \hat{C}_{\text{comm}}(s, a) - \mu \hat{T}(s, a).
+\end{equation}
+
+\subsection{Rao-Blackwellized All-Action Tree-PPO}
+Because \texttt{DataTree} evaluates \emph{every} action $a \in \mathcal{A}$ at each complete state $s$, we do not need noisy single-action importance sampling---nor do we depend on external APIs returning token log-probabilities. SAGE computes leave-one-out counterfactual advantages across all three branches:
+\begin{equation}
+  A(s, a) = \hat{Q}_{\lambda,\mu}(s, a) - \frac{1}{|\mathcal{A}| - 1} \sum_{b \in \mathcal{A} \setminus \{a\}} \hat{Q}_{\lambda,\mu}(s, b),
+\end{equation}
+and optimizes a clipped all-action PPO surrogate~\cite{schulman2017ppo} anchored to the SFT reference policy $\pi_{\text{ref}}$:
+\begin{equation}
+\begin{aligned}
+  \mathcal{L}_{\text{Tree-PPO}}(\theta; s)
+  &= \sum_{a \in \mathcal{A}} \pi_{\text{old}}(a \mid s)\,
+     \min\!\big( r_a(\theta) A(s, a),\; \tilde{r}_a(\theta) A(s, a) \big) \\
+  &\quad - \beta_{\text{KL}}\, D_{\text{KL}}\!\big(\pi_\theta(\cdot \mid s) \,\|\, \pi_{\text{ref}}(\cdot \mid s)\big),
+\end{aligned}
+\label{eq:tree_ppo}
+\end{equation}
+where $r_a(\theta) = \pi_\theta(a \mid s) / \pi_{\text{old}}(a \mid s)$ is refreshed periodically from the policy itself and $\tilde{r}_a(\theta) = \operatorname{clip}\big(r_a(\theta),\, 1-\epsilon,\, 1+\epsilon\big)$. At $\theta = \theta_{\text{old}}$, this estimator has \textbf{zero action-sampling variance} and preserves the exact cardinal magnitude of every cost-versus-accuracy tradeoff.
+
+\subsection{Closing the Loop: Iterative On-Policy Tree Expansion}
+An offline tree reflects the states visited by the initial behavior model. Once Round-1 training produces a much stronger communicator $\pi_{\theta^{(1)}}$, SAGE plugs $\pi_{\theta^{(1)}}$ directly back into \texttt{DataTree} as Agent A, collecting a \textbf{Round-2 On-Policy Tree} concentrated on the subtle multi-hop states the improved agent actually encounters, followed by a second round of Tree-PPO.
+
+% ==============================================================================
+% 5. Empirical Story
+% ==============================================================================
+\section{Empirical Narrative: Three Acts on Qwen3-8B}
+
+\paragraph{Experimental Testbed.}
+We evaluate SAGE on 80 multi-hop organizational QA scenarios spanning three epistemic regimes: \texttt{A\_self} ($30\%$, solvable from local notes alone), \texttt{B\_key} ($35\%$, missing or outdated People Ops facts), and \texttt{C\_key} ($35\%$, missing or outdated Project Office facts), including \texttt{[as of 2019]} stale-note traps and cross-domain routing exceptions. Our Round-1 \texttt{DataTree} comprises $272$ complete counterfactual decision points ($3{,}906$ rollouts, zero data leakage or teammate hallucinations), split $80/10/10$ by scenario into train, validation, and held-out test sets. Using \texttt{Qwen3-8B} (4-bit NF4 QLoRA with dual trainable/reference adapters), we run a 12-model training suite across $\lambda \in \{0.05, 0.20, 0.50\}$ ($\mu = 0.01$) plus Round-2 on-policy tree expansion ($289$ decision points, $4{,}221$ rollouts).
+
+% ------------------------------------------------------------------------------
+\subsection{Act I ($\lambda = 0.05$): Curing SFT's Over-Asking \& Taming Margin Runaway}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\caption{\textbf{Core algorithm comparison at $\lambda = 0.05, \mu = 0.01$} across held-out counterfactual tree evaluation and live multi-step \texttt{VecCommEnv} rollouts. Value-aware training eliminates two-thirds of SFT's communication cost while improving task accuracy.}
+\label{tab:phase1}
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Method (\texttt{Qwen3-8B})} & \textbf{Val $\mathbb{E}[V]$} & \textbf{Test Greedy} & \textbf{Live Value} & \textbf{Success} & \textbf{Comm Cost} & \textbf{Asks/Ep} \\
+\midrule
+Heuristic: \texttt{Never Ask}   & 0.280 & 0.539 & 0.044 & 12.5\% & 0.000 & 0.00 \\
+Heuristic: \texttt{First Ask B} & ---   & 0.649$^\dagger$ & 0.302 & 37.5\% & 0.165 & 1.00 \\
+Heuristic: \texttt{First Ask C} & ---   & 0.646$^\ddagger$ & 0.304 & 37.5\% & 0.114 & 1.00 \\
+\midrule
+\textbf{SFT Warm-Start}         & 0.429 & 0.655 & 0.635 & 75.0\% & 0.818 & 6.63 \\
+\textbf{DPO} (Margin-Weighted)  & 0.409 & \textbf{0.678} & \textbf{0.830} & \textbf{87.5\%} & \textbf{0.255} & \textbf{2.13} \\
+\textbf{IPO} (Quadratic Target) & 0.454 & 0.655 & ---   & ---    & ---   & ---  \\
+\textbf{Counterfactual Tree-PPO}& \textbf{0.454} & 0.655 & ---   & ---    & ---   & ---  \\
+\textbf{Online GRPO-PPO} (Best) & \textbf{0.836}$^\S$ & 0.655 & \textbf{0.836}$^\S$ & \textbf{87.5\%}$^\S$ & --- & --- \\
+\midrule
+\rowcolor{SageBg}
+\emph{Oracle Upper Bound (Tree)} & \emph{0.717} & \emph{0.821} & --- & --- & --- & --- \\
+\bottomrule
+\end{tabular}
+\vspace{3pt}\par
+{\raggedright\scriptsize $^\dagger$\texttt{Always Ask B} on tree; $^\ddagger$\texttt{Always Ask C} on tree; $^\S$peak validation episode return prior to late-iteration online drift.\par}
+\end{table}
+
+Table~\ref{tab:phase1} and Figure~\ref{fig:low_cost} tell a striking story in the low-cost regime ($\lambda = 0.05$). While SFT dramatically outperforms non-adaptive heuristics ($0.635$ vs.\ $0.304$ live net value), inspecting its trajectories reveals classic \textbf{Over-Asking Syndrome}: blind to the small negative margin of redundant queries, SFT asks an average of \textbf{$6.63$ questions per episode} (incurring $0.818$ communication cost).
+
+Initializing from SFT and applying margin-weighted \textbf{DPO} transforms agent behavior overnight: average questions drop from \textbf{$6.63 \to 2.13$ per episode} ($-68.8\%$ communication cost), average episode length shrinks from $7.38 \to 3.25$ steps, and task accuracy simultaneously \emph{climbs} from $75.0\% \to \textbf{87.5\%}$, lifting live net value by \textbf{$+30.6\%$} ($0.635 \to 0.830$).
+
+\paragraph{Why IPO and Tree-PPO Stabilize Validation Curves (Figure~\ref{fig:dpo_vs_ipo}).}
+Tracking W\&B telemetry across epochs exposes an important nuance beneath DPO's strong test score. Because Bradley-Terry DPO optimizes an unbounded log-sigmoid objective, its training margin $\beta \Delta \log(\pi/\pi_{\text{ref}})$ races from $0.96$ (Epoch 1) to $4.75$ (Epoch 6), crushing validation entropy down to $0.027$ and causing validation utility to peak at Epoch 1 ($0.409$) before decaying. Replacing unbounded log-odds with \textbf{IPO}'s quadratic target~\cite{azar2024ipo} clamps the implicit margin cleanly around $0.45$, keeps KL divergence $3.5\times$ smaller ($0.13$ vs.\ $0.49$), and lifts validation expected utility to \textbf{$0.454$}—matched by \textbf{Tree-PPO} ($0.454$) in just \emph{one-third} the wall-clock time ($18$ vs.\ $55$ minutes).
+
+\input{figures/fig_crossover}
+
+% ------------------------------------------------------------------------------
+\subsection{Act II ($\lambda = 0.05 \to 0.50$): The Cost-Regime Crossover}
+
+What happens when bandwidth becomes genuinely scarce? In Phase 2, we train dedicated SFT, DPO, Tree-PPO, and Online-PPO chains at moderate ($\lambda = 0.20$) and steep ($\lambda = 0.50$) communication penalties. Table~\ref{tab:pareto} and Figure~\ref{fig:crossover_curve} reveal a clean \textbf{algorithmic crossover}:
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4.2pt}
+\caption{\textbf{The Cost-Regime Crossover across communication penalties $\lambda \in \{0.05, 0.20, 0.50\}$.} As communication becomes expensive, SFT fails to curb asking ($74.2\%$), pairwise DPO over-corrects into silence ($19.9\%$), and \textbf{Counterfactual All-Action Tree-PPO} emerges as the clear winner.}
+\label{tab:pareto}
+\begin{tabular}{llccccc}
+\toprule
+\textbf{Budget Regime} & \textbf{Algorithm} & \textbf{Val $\mathbb{E}[V]$} & \textbf{Test $\mathbb{E}[V]$} & \textbf{Test Greedy} & \textbf{Oracle Acc} & \textbf{\texttt{ASK\_B} Rate} \\
+\midrule
+\multirow{3}{*}{\shortstack[l]{\textbf{Cheap} ($\lambda=0.05$)\\{\scriptsize \texttt{NeverAsk} $= 0.539$}}}
+  & SFT       & 0.429 & 0.640 & 0.655 & 57.5\% & 74.2\% \\
+  & DPO       & 0.409 & \textbf{0.678} & \textbf{0.678} & 57.5\% & 57.6\% \\
+  & Tree-PPO  & \textbf{0.454} & 0.655 & 0.655 & 57.5\% & 72.0\% \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{\textbf{Moderate} ($\lambda=0.20$)\\{\scriptsize \texttt{NeverAsk} $= 0.503$}}}
+  & SFT       & 0.381 & 0.587 & 0.614 & 48.2\% & 74.2\% \\
+  & DPO       & 0.363 & \textbf{0.635} & 0.628 & 53.3\% & 64.8\% \\
+  & \textbf{Tree-PPO} & \textbf{0.392} & 0.629 & \textbf{0.639} & \textbf{60.5\%} & 59.8\% \\
+  & Online-PPO& ---   & 0.626 & 0.636 & \textbf{60.5\%} & \textbf{55.5\%} \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{\textbf{Scarce} ($\lambda=0.50$)\\{\scriptsize \texttt{NeverAsk} $= 0.431$}}}
+  & SFT       & 0.320 & 0.511 & 0.533 & 48.2\% & 74.2\% {\scriptsize(rigid)} \\
+  & DPO       & 0.305 & 0.512 & 0.500 & 52.0\% & 19.9\% {\scriptsize(timid)} \\
+  & \textbf{Tree-PPO} & \textbf{0.351} & \textbf{0.551} & \textbf{0.560} & \textbf{60.5\%} & \textbf{61.9\%} {\scriptsize(selective)} \\
+  & Online-PPO& ---   & 0.539 & 0.531 & 46.1\% & 76.3\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}[leftmargin=1.5em, itemsep=3pt]
+  \item \textbf{SFT Is Price-Inelastic:} Across $\lambda = 0.05, 0.20, 0.50$, SFT's test \texttt{ASK\_B} rate stays frozen at \textbf{$74.2\%$}, confirming that argmax imitation fails to internalize shifting economic prices.
+  \item \textbf{DPO Suffers High-Cost Collapse:} At $\lambda = 0.50$, DPO's \texttt{ASK\_B} rate plunges from $64.8\%$ down to \textbf{$19.9\%$}, causing its test greedy value ($0.500$) to fall \emph{below} even SFT ($0.533$). Because pairwise preferences discard cardinal magnitudes, high token penalties make asking lose most close comparisons, teaching the model to stay silent even when local notes are missing!
+  \item \textbf{Tree-PPO Captures Exact Cardinal Value of Information:} At both $\lambda = 0.20$ and $\lambda = 0.50$, \textbf{Counterfactual Tree-PPO achieves the highest validation utility, highest test greedy utility ($0.639$ and $0.560$), and highest oracle agreement ($60.5\%$, $+12.3\%$ over SFT)}. Because $A_{\lambda,\mu}(s,a)$ retains exact reward units, Tree-PPO suppresses low-value curiosity while still paying $+0.50$ penalties whenever an answer hinges $+1.0$ on a missing fact.
+\end{itemize}
+
+\input{figures/fig_dynamics}
+
+% ------------------------------------------------------------------------------
+\subsection{Act III: Closing the Loop—On-Policy Trees Beat Unanchored Online RL}
+
+Finally, how should we push beyond a fixed Round-1 dataset? Comparing Phase 1.5/2 (\textbf{Online GRPO-PPO}) against Phase 3 (\textbf{Round-2 On-Policy DataTree + Tree-PPO}) highlights a vital design principle:
+
+\paragraph{The Online RL Trap—and Early Stopping.}
+Warm-starting Online GRPO-PPO from Tree-PPO yields our single highest validation episode return in early iterations (\textbf{$0.836$} at $\lambda=0.05$; $75\%$ live success at $1.5$ asks/episode under $\lambda=0.50$). However, when online rollouts continue unanchored for 12 iterations at $\lambda=0.05$, the policy eventually discovers the myopic shortcut predicted in Trap 3: by Iteration 12, $\texttt{rate\_NO\_COMM}$ hits \textbf{$100\%$}, avoiding all step-level communication penalties while collapsing on \texttt{B\_key} tasks. Checkpoint selection on validation return preserves the strong early policy, but unconstrained online RL remains inherently unstable under delayed rewards.
+
+\paragraph{Iterative On-Policy \texttt{DataTree} Expansion.}
+In contrast, plugging the Round-1 trained checkpoint back into \texttt{DataTree} as Agent A produces dramatic, stable gains (Figure~\ref{fig:round2}). On the 80-scenario Round-2 build ($33{,}300$ calls, $0$ leaks, $0$ hallucinations), the agent's \emph{unforced} task accuracy reaches \textbf{$88.8\%$} at just $2.41$ asks/episode, lifting the tree's oracle ceiling to \textbf{$0.919$}. Subsequent Round-2 Tree-PPO achieves a validation greedy value of \textbf{$0.688$} ($53.3\%$ oracle accuracy), pushing sub-scenario values to \textbf{$0.946$} on \texttt{A\_self}, \textbf{$0.735$} on \texttt{B\_key}, and \textbf{$0.581$} on \texttt{C\_key}.
+
+% ==============================================================================
+% 6. Practical Recipe & Conclusion
+% ==============================================================================
+\section{Takeaways \& Practical Recipe}
+
+\begin{takeawaybox}[title={Practitioner's Guide: Training Selective Multi-Agent Communicators}]
+\begin{enumerate}[leftmargin=1.4em, itemsep=3pt, topsep=2pt]
+  \item \textbf{Collect branches, not isolated chains:} Expanding all $K$ continuations per communication action at uncertain states costs modestly more upfront, but lets a \emph{single} dataset train policies across every latency ($\mu$) and token-budget ($\lambda$) regime with zero extra rollouts.
+  \item \textbf{Warm-start briefly with SFT, then switch to Tree-PPO (or IPO):} Use 1--2 epochs of SFT only to calibrate action priors; avoid relying on SFT alone, which systematically over-asks. Under moderate-to-high communication costs ($\lambda \ge 0.20$), prefer \textbf{All-Action Counterfactual Tree-PPO} over pairwise DPO.
+  \item \textbf{Isolate decision adapters from execution syntax:} Keeping LoRA specialized for high-level \texttt{decide} calls while running \texttt{act} generation through the frozen base model prevents RL updates from degrading tool formatting or question quality—and fits an 8B policy comfortably inside 8.5\,GB of GPU memory.
+  \item \textbf{Scale via iterative on-policy trees:} Rather than running long, unanchored online policy-gradient loops that risk collapsing to silence, periodically re-expand the counterfactual tree under the current best policy.
+\end{enumerate}
+\end{takeawaybox}
+
+\noindent
+By reframing inter-agent dialogue from a static prompt engineering heuristic into a counterfactual value-of-information problem, \textbf{SAGE} demonstrates that compact open-weight models (\texttt{Qwen3-8B}) can learn nuanced, budget-aware teamwork—knowing when to work alone, whom to ask for help, and when silence is golden.
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\end{document}

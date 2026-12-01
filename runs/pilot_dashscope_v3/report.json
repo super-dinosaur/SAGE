@@ -1,0 +1,421 @@
+{
+  "summary": {
+    "n_scenarios": 5,
+    "scenario_types": {
+      "C_key/missing": 2,
+      "A_self": 1,
+      "B_key/stale": 2
+    },
+    "n_decision_points": 16,
+    "nodes_by_depth": {
+      "0": 10,
+      "1": 6
+    },
+    "nodes_by_scenario_type": {
+      "C_key": 7,
+      "A_self": 2,
+      "B_key": 7
+    },
+    "siblings_complete_frac": 1.0,
+    "n_rollouts": 252,
+    "need_info_frac": 0.5625,
+    "sample_prob_values": [
+      0.25,
+      0.85,
+      1.0
+    ],
+    "behavior_policy_unforced": {
+      "success": 0.8,
+      "cost": 0.11,
+      "asks_per_episode": 1.2
+    },
+    "api_stats": {
+      "api_calls": 1622,
+      "cache_hits": 0,
+      "errors": 0,
+      "by_role": {
+        "A": 1260,
+        "C": 165,
+        "B": 149,
+        "pruner": 48
+      }
+    }
+  },
+  "headroom": {
+    "oracle": {
+      "value": 0.934,
+      "success": 0.974,
+      "cost": 0.1163,
+      "n_states": 16
+    },
+    "never_ask": {
+      "value": 0.4567,
+      "success": 0.4951,
+      "cost": 0.0603,
+      "n_states": 16
+    },
+    "always_B": {
+      "value": 0.9072,
+      "success": 0.9584,
+      "cost": 0.1822,
+      "n_states": 16
+    },
+    "always_C": {
+      "value": 0.4794,
+      "success": 0.5373,
+      "cost": 0.2251,
+      "n_states": 16
+    },
+    "always_ask_best": {
+      "value": 0.9265,
+      "success": 0.974,
+      "cost": 0.1579,
+      "n_states": 16
+    }
+  },
+  "leakage": {
+    "nodes_checked": 16,
+    "leaks": [],
+    "n_leaks": 0,
+    "reply_warnings": [],
+    "n_reply_warnings": 0
+  },
+  "sweep": [
+    {
+      "lam": 0.0,
+      "policy": "oracle",
+      "value": 0.9398,
+      "success": 0.974,
+      "cost": 0.1163,
+      "n_states": 16
+    },
+    {
+      "lam": 0.0,
+      "policy": "never_ask",
+      "value": 0.4597,
+      "success": 0.4951,
+      "cost": 0.0603,
+      "n_states": 16
+    },
+    {
+      "lam": 0.0,
+      "policy": "always_B",
+      "value": 0.9163,
+      "success": 0.9584,
+      "cost": 0.1822,
+      "n_states": 16
+    },
+    {
+      "lam": 0.0,
+      "policy": "always_C",
+      "value": 0.4907,
+      "success": 0.5373,
+      "cost": 0.2251,
+      "n_states": 16
+    },
+    {
+      "lam": 0.0,
+      "policy": "always_ask_best",
+      "value": 0.9344,
+      "success": 0.974,
+      "cost": 0.1579,
+      "n_states": 16
+    },
+    {
+      "lam": 0.0,
+      "policy": "_labels",
+      "n_NO_COMM": 4,
+      "n_ASK_B": 6,
+      "n_ASK_C": 6,
+      "n_high_conf": 13
+    },
+    {
+      "lam": 0.05,
+      "policy": "oracle",
+      "value": 0.934,
+      "success": 0.974,
+      "cost": 0.1163,
+      "n_states": 16
+    },
+    {
+      "lam": 0.05,
+      "policy": "never_ask",
+      "value": 0.4567,
+      "success": 0.4951,
+      "cost": 0.0603,
+      "n_states": 16
+    },
+    {
+      "lam": 0.05,
+      "policy": "always_B",
+      "value": 0.9072,
+      "success": 0.9584,
+      "cost": 0.1822,
+      "n_states": 16
+    },
+    {
+      "lam": 0.05,
+      "policy": "always_C",
+      "value": 0.4794,
+      "success": 0.5373,
+      "cost": 0.2251,
+      "n_states": 16
+    },
+    {
+      "lam": 0.05,
+      "policy": "always_ask_best",
+      "value": 0.9265,
+      "success": 0.974,
+      "cost": 0.1579,
+      "n_states": 16
+    },
+    {
+      "lam": 0.05,
+      "policy": "_labels",
+      "n_NO_COMM": 4,
+      "n_ASK_B": 6,
+      "n_ASK_C": 6,
+      "n_high_conf": 14
+    },
+    {
+      "lam": 0.1,
+      "policy": "oracle",
+      "value": 0.9282,
+      "success": 0.974,
+      "cost": 0.1163,
+      "n_states": 16
+    },
+    {
+      "lam": 0.1,
+      "policy": "never_ask",
+      "value": 0.4537,
+      "success": 0.4951,
+      "cost": 0.0603,
+      "n_states": 16
+    },
+    {
+      "lam": 0.1,
+      "policy": "always_B",
+      "value": 0.8981,
+      "success": 0.9584,
+      "cost": 0.1822,
+      "n_states": 16
+    },
+    {
+      "lam": 0.1,
+      "policy": "always_C",
+      "value": 0.4682,
+      "success": 0.5373,
+      "cost": 0.2251,
+      "n_states": 16
+    },
+    {
+      "lam": 0.1,
+      "policy": "always_ask_best",
+      "value": 0.9186,
+      "success": 0.974,
+      "cost": 0.1579,
+      "n_states": 16
+    },
+    {
+      "lam": 0.1,
+      "policy": "_labels",
+      "n_NO_COMM": 4,
+      "n_ASK_B": 6,
+      "n_ASK_C": 6,
+      "n_high_conf": 14
+    },
+    {
+      "lam": 0.2,
+      "policy": "oracle",
+      "value": 0.9167,
+      "success": 0.974,
+      "cost": 0.1137,
+      "n_states": 16
+    },
+    {
+      "lam": 0.2,
+      "policy": "never_ask",
+      "value": 0.4476,
+      "success": 0.4951,
+      "cost": 0.0603,
+      "n_states": 16
+    },
+    {
+      "lam": 0.2,
+      "policy": "always_B",
+      "value": 0.8799,
+      "success": 0.9584,
+      "cost": 0.1822,
+      "n_states": 16
+    },
+    {
+      "lam": 0.2,
+      "policy": "always_C",
+      "value": 0.4457,
+      "success": 0.5373,
+      "cost": 0.2251,
+      "n_states": 16
+    },
+    {
+      "lam": 0.2,
+      "policy": "always_ask_best",
+      "value": 0.9028,
+      "success": 0.974,
+      "cost": 0.1579,
+      "n_states": 16
+    },
+    {
+      "lam": 0.2,
+      "policy": "_labels",
+      "n_NO_COMM": 5,
+      "n_ASK_B": 5,
+      "n_ASK_C": 6,
+      "n_high_conf": 14
+    },
+    {
+      "lam": 0.5,
+      "policy": "oracle",
+      "value": 0.8826,
+      "success": 0.974,
+      "cost": 0.1137,
+      "n_states": 16
+    },
+    {
+      "lam": 0.5,
+      "policy": "never_ask",
+      "value": 0.4295,
+      "success": 0.4951,
+      "cost": 0.0603,
+      "n_states": 16
+    },
+    {
+      "lam": 0.5,
+      "policy": "always_B",
+      "value": 0.8253,
+      "success": 0.9584,
+      "cost": 0.1822,
+      "n_states": 16
+    },
+    {
+      "lam": 0.5,
+      "policy": "always_C",
+      "value": 0.3781,
+      "success": 0.5373,
+      "cost": 0.2251,
+      "n_states": 16
+    },
+    {
+      "lam": 0.5,
+      "policy": "always_ask_best",
+      "value": 0.8555,
+      "success": 0.974,
+      "cost": 0.1579,
+      "n_states": 16
+    },
+    {
+      "lam": 0.5,
+      "policy": "_labels",
+      "n_NO_COMM": 5,
+      "n_ASK_B": 5,
+      "n_ASK_C": 6,
+      "n_high_conf": 12
+    },
+    {
+      "lam": 1.0,
+      "policy": "oracle",
+      "value": 0.8257,
+      "success": 0.974,
+      "cost": 0.1137,
+      "n_states": 16
+    },
+    {
+      "lam": 1.0,
+      "policy": "never_ask",
+      "value": 0.3994,
+      "success": 0.4951,
+      "cost": 0.0603,
+      "n_states": 16
+    },
+    {
+      "lam": 1.0,
+      "policy": "always_B",
+      "value": 0.7342,
+      "success": 0.9584,
+      "cost": 0.1822,
+      "n_states": 16
+    },
+    {
+      "lam": 1.0,
+      "policy": "always_C",
+      "value": 0.2656,
+      "success": 0.5373,
+      "cost": 0.2251,
+      "n_states": 16
+    },
+    {
+      "lam": 1.0,
+      "policy": "always_ask_best",
+      "value": 0.7765,
+      "success": 0.974,
+      "cost": 0.1579,
+      "n_states": 16
+    },
+    {
+      "lam": 1.0,
+      "policy": "_labels",
+      "n_NO_COMM": 5,
+      "n_ASK_B": 5,
+      "n_ASK_C": 6,
+      "n_high_conf": 11
+    },
+    {
+      "lam": 2.0,
+      "policy": "oracle",
+      "value": 0.7122,
+      "success": 0.9636,
+      "cost": 0.108,
+      "n_states": 16
+    },
+    {
+      "lam": 2.0,
+      "policy": "never_ask",
+      "value": 0.339,
+      "success": 0.4951,
+      "cost": 0.0603,
+      "n_states": 16
+    },
+    {
+      "lam": 2.0,
+      "policy": "always_B",
+      "value": 0.552,
+      "success": 0.9584,
+      "cost": 0.1822,
+      "n_states": 16
+    },
+    {
+      "lam": 2.0,
+      "policy": "always_C",
+      "value": 0.0405,
+      "success": 0.5373,
+      "cost": 0.2251,
+      "n_states": 16
+    },
+    {
+      "lam": 2.0,
+      "policy": "always_ask_best",
+      "value": 0.6186,
+      "success": 0.9636,
+      "cost": 0.1526,
+      "n_states": 16
+    },
+    {
+      "lam": 2.0,
+      "policy": "_labels",
+      "n_NO_COMM": 7,
+      "n_ASK_B": 6,
+      "n_ASK_C": 3,
+      "n_high_conf": 10
+    }
+  ]
+}

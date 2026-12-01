@@ -1,0 +1,46 @@
+# Fast offline DPO preference training config (CPU/NumPy, runs in <1 second).
+algo: dpo
+name: mock_dpo
+output_dir: checkpoints
+seed: 0
+lam: 0.05
+mu: 0.01
+eval_after_train: true
+
+data:
+  run_dir: runs/mock
+  auto_split: true
+  split_ratios: [0.7, 0.15, 0.15]
+
+model:
+  type: linear_softmax
+  hash_dim: 512
+  temperature: 1.0
+  weight_decay: 0.0001
+  # init_from: checkpoints/mock_sft/best   # optional SFT warm-start
+
+dpo:
+  beta: 0.25
+  loss_type: dpo             # dpo | ipo
+  label_smoothing: 0.0
+  nll_coef: 0.05
+  min_margin: 0.01
+  margin_weighting: sqrt     # none | sqrt | linear
+  use_weights: true
+
+train:
+  epochs: 25
+  batch_size: 16
+  lr: 0.05
+  min_lr: 0.005
+  lr_schedule: cosine
+  warmup_ratio: 0.05
+  max_grad_norm: 2.0
+  eval_every: 2
+
+backends:
+  default: {type: mock}
+  roles: {A: default, B: default, C: default, pruner: default}
+
+logging:
+  backends: [jsonl]

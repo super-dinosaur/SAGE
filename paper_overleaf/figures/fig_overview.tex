@@ -1,0 +1,69 @@
+% figures/fig_overview.tex — Conceptual Diagram of SAGE
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize\sffamily,
+  >=Latex,
+  node distance=0.8cm and 1.2cm,
+  statebox/.style={draw=SagePrimary, fill=SagePrimary!8, rounded corners=4pt, thick, align=center, inner sep=6pt, minimum width=2.8cm},
+  branchbox/.style={draw=SageAccent, fill=white, rounded corners=3pt, semithick, align=center, inner sep=5pt, minimum width=2.5cm},
+  leafbox/.style={draw=SageTeal!85!black, fill=SageTeal!7, rounded corners=3pt, semithick, align=center, inner sep=5pt, minimum width=3.1cm},
+  polbox/.style={draw=SageAmber!90!black, fill=SageAmber!10, rounded corners=4pt, thick, align=center, inner sep=6pt, minimum width=3.2cm}
+]
+
+% Left: Decision State
+\node[statebox] (state) {
+  \textbf{Decision State $s_t$}\\
+  {\scriptsize Task question + local history}\\
+  {\scriptsize Private notes (missing / stale?)}
+};
+
+% Middle: All 3 Counterfactual Branches
+\node[branchbox, above right=0.55cm and 1.35cm of state] (b0) {
+  \textbf{\texttt{NO\_COMM}}\\
+  {\scriptsize Free local \texttt{LOOKUP} / \texttt{ANSWER}}
+};
+\node[branchbox, right=1.35cm of state] (b1) {
+  \textbf{\texttt{ASK\_B}} {\scriptsize (People Ops)}\\
+  {\scriptsize Pay token cost $+\lambda \Delta C_t$}
+};
+\node[branchbox, below right=0.55cm and 1.35cm of state] (b2) {
+  \textbf{\texttt{ASK\_C}} {\scriptsize (Project Office)}\\
+  {\scriptsize Pay token cost $+\lambda \Delta C_t$}
+};
+
+% Rollout stats box
+\node[leafbox, right=1.25cm of b1] (raw) {
+  \textbf{Decoupled Branch Outcomes}\\
+  {\scriptsize $(\hat{R}_{\text{task}},\, \hat{C}_{\text{comm}},\, \hat{T})$ per action}\\[2pt]
+  {\scriptsize $Q_{\lambda,\mu}(s_t,a) = \hat{R} - \lambda \hat{C} - \mu \hat{T}$}
+};
+
+% Right: Zero-call re-export + All-Action Tree-PPO
+\node[polbox, right=1.15cm of raw] (train) {
+  \textbf{One Tree $\to$ Any Budget $\lambda$}\\
+  {\scriptsize Zero new LLM calls to sweep $\lambda$}\\[2pt]
+  {\scriptsize \textbf{All-Action Tree-PPO}:}\\
+  {\scriptsize $A(s_t,a) = Q(s_t,a) - V(s_t)$}
+};
+
+% Arrows
+\draw[->, thick, SagePrimary] (state.east) -- ++(0.45,0) |- (b0.west);
+\draw[->, thick, SagePrimary] (state.east) -- (b1.west);
+\draw[->, thick, SagePrimary] (state.east) -- ++(0.45,0) |- (b2.west);
+
+\draw[->, semithick, SageAccent] (b0.east) -- ++(0.4,0) |- ([yshift=6pt]raw.west);
+\draw[->, semithick, SageAccent] (b1.east) -- (raw.west);
+\draw[->, semithick, SageAccent] (b2.east) -- ++(0.4,0) |- ([yshift=-6pt]raw.west);
+
+\draw[->, thick, SageTeal!85!black] (raw.east) -- (train.west);
+
+% Feedback loop at bottom for Round-2 On-Policy Expansion
+\draw[->, dashed, thick, SageCrimson!80!black] (train.south) -- ++(0,-0.95) -| node[pos=0.25, below, font=\scriptsize\sffamily\color{SageCrimson!85!black}] {Round-2 On-Policy Tree Expansion (plug trained $\pi_\theta$ back as Agent A)} (state.south);
+
+\end{tikzpicture}%
+}
+\caption{\textbf{The SAGE paradigm in one picture.} Instead of sampling isolated trajectories (where the counterfactual outcome of \emph{not} asking---or asking the \emph{other} specialist---is unknown), SAGE expands all three interaction choices (\texttt{NO\_COMM}, \texttt{ASK\_B}, \texttt{ASK\_C}) at shared decision states. Storing raw $(\hat{R}_{\text{task}}, \hat{C}_{\text{comm}}, \hat{T})$ decouples data collection from the communication price $\lambda$, enabling exact all-action counterfactual advantage estimation (\textbf{Tree-PPO}) across the entire Pareto frontier with zero additional rollouts.}
+\label{fig:overview}
+\end{figure}

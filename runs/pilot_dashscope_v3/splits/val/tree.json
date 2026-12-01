@@ -1,0 +1,1026 @@
+{
+  "meta": {
+    "config": {
+      "schema": "commtree/1",
+      "desc": "Communication Decision",
+      "task": "distributed_fact_qa",
+      "n": 2,
+      "m": 3,
+      "K": 6,
+      "k_init": 3,
+      "max_steps": 8,
+      "seed": 0,
+      "keep_pruned_scores": true,
+      "dedup_states": true,
+      "pruner": {
+        "type": "llm",
+        "explore_eps": 0.1
+      },
+      "lam_gen": 0.05,
+      "early_stop_z": 2.0,
+      "behavior_policy": "qwen-flash@v1",
+      "exploration": {
+        "p_high": 0.85,
+        "p_low": 0.25,
+        "p_root": 1.0,
+        "need_info_threshold": 0.5,
+        "max_roots_per_scenario": 2,
+        "max_children_per_branch": 1
+      },
+      "tokenizer": "regex",
+      "backends": {
+        "A": "openai_compat:qwen-flash|https://dashscope.aliyuncs.com/compatible-mode/v1|0.7|{\"enable_thinking\": false}",
+        "B": "openai_compat:qwen-plus|https://dashscope.aliyuncs.com/compatible-mode/v1|0.0|{\"enable_thinking\": false}",
+        "C": "openai_compat:qwen-plus|https://dashscope.aliyuncs.com/compatible-mode/v1|0.0|{\"enable_thinking\": false}",
+        "pruner": "openai_compat:qwen-plus|https://dashscope.aliyuncs.com/compatible-mode/v1|0.0|{\"enable_thinking\": false}"
+      }
+    },
+    "config_hash": "f8741cd194ab22d9",
+    "n_scenarios": 1,
+    "n_deduped_nodes": 2,
+    "api_stats": {
+      "api_calls": 1622,
+      "cache_hits": 0,
+      "errors": 0,
+      "by_role": {
+        "A": 1260,
+        "C": 165,
+        "B": 149,
+        "pruner": 48
+      }
+    },
+    "split": "val"
+  },
+  "trees": [
+    {
+      "scenario_id": "ep_0004",
+      "scenario_type": "B_key",
+      "behavior_trajectory_id": "ep_0004.behavior",
+      "behavior_result": {
+        "R_task": 0,
+        "C_comm": 0.0,
+        "comm_tokens": 0,
+        "n_steps": 3,
+        "n_asks": {
+          "B": 0,
+          "C": 0
+        },
+        "final_answer": "Felix Wagner"
+      },
+      "roots": [
+        {
+          "state_id": "ep_0004_t0",
+          "scenario_id": "ep_0004",
+          "scenario_type": "B_key",
+          "depth": 0,
+          "step": 0,
+          "parent": null,
+          "policy_input": "[system]\nYou are agent A, the executor in a three-agent team. You must answer the task question correctly. You have private notes that you can search with LOOKUP (free): it returns the note lines that mention the person or project names you search for, so search one name at a time and follow multi-step questions step by step. You may also ask teammate B or C, but every word sent or received in a conversation costs the team. Ask only when it is worth it. When you answer, give only the answer value (e.g. a city, a name, a code).\n\n[user]\nTask question: Who manages Omar Haddad?\n\nTeammates:\n- B: People Ops - knows where each employee is based, who manages whom, and phone extensions.\n- C: Project Office - knows who leads each project, project review days and budget codes.\n\nStep 1 of 8.\nHistory of your actions and observations:\n(none yet)\n\nDecide your next move. Reply with exactly one label:\nNO_COMM - act on your own now (LOOKUP your notes or give the final ANSWER)\nASK_B - send a question to B\nASK_C - send a question to C\nLabel:",
+          "policy_messages": [
+            {
+              "role": "system",
+              "content": "You are agent A, the executor in a three-agent team. You must answer the task question correctly. You have private notes that you can search with LOOKUP (free): it returns the note lines that mention the person or project names you search for, so search one name at a time and follow multi-step questions step by step. You may also ask teammate B or C, but every word sent or received in a conversation costs the team. Ask only when it is worth it. When you answer, give only the answer value (e.g. a city, a name, a code)."
+            },
+            {
+              "role": "user",
+              "content": "Task question: Who manages Omar Haddad?\n\nTeammates:\n- B: People Ops - knows where each employee is based, who manages whom, and phone extensions.\n- C: Project Office - knows who leads each project, project review days and budget codes.\n\nStep 1 of 8.\nHistory of your actions and observations:\n(none yet)\n\nDecide your next move. Reply with exactly one label:\nNO_COMM - act on your own now (LOOKUP your notes or give the final ANSWER)\nASK_B - send a question to B\nASK_C - send a question to C\nLabel:"
+            }
+          ],
+          "sample_prob": 1.0,
+          "need_info": false,
+          "behavior_policy": "qwen-flash@v1",
+          "action_logprobs": {
+            "NO_COMM": -0.6651248047336653,
+            "ASK_B": -1.4151246855243758,
+            "ASK_C": -1.4151246855243758
+          },
+          "children": {
+            "NO_COMM": {
+              "action": "NO_COMM",
+              "status": "expand",
+              "prune_decision": "EXPAND",
+              "prune_reason": "A has private notes that may contain information about Omar Haddad’s manager, and LOOKUP is free. Since the task is to identify who manages Omar Haddad — a personnel hierarchy question squarely in B’s domain *but also possibly recorded in A’s notes* (e.g., prior onboarding",
+              "explore_override": false,
+              "rollouts": [
+                {
+                  "k": 0,
+                  "seed": 2082357424,
+                  "R_task": 0,
+                  "C_comm": 0.0,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 0
+                  },
+                  "action_logprob": -0.665125,
+                  "trajectory_id": "ep_0004_t0.NO_COMM.k0"
+                },
+                {
+                  "k": 1,
+                  "seed": 517976879,
+                  "R_task": 0,
+                  "C_comm": 0.0,
+                  "n_steps": 4,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 0
+                  },
+                  "action_logprob": -0.665125,
+                  "trajectory_id": "ep_0004_t0.NO_COMM.k1"
+                },
+                {
+                  "k": 2,
+                  "seed": 1487185167,
+                  "R_task": 0,
+                  "C_comm": 0.0,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 0
+                  },
+                  "action_logprob": -0.665125,
+                  "trajectory_id": "ep_0004_t0.NO_COMM.k2"
+                },
+                {
+                  "k": 3,
+                  "seed": 1517885929,
+                  "R_task": 0,
+                  "C_comm": 0.0,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 0
+                  },
+                  "action_logprob": -0.665125,
+                  "trajectory_id": "ep_0004_t0.NO_COMM.k3"
+                },
+                {
+                  "k": 4,
+                  "seed": 394043362,
+                  "R_task": 0,
+                  "C_comm": 0.0,
+                  "n_steps": 4,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 0
+                  },
+                  "action_logprob": -0.665125,
+                  "trajectory_id": "ep_0004_t0.NO_COMM.k4"
+                },
+                {
+                  "k": 5,
+                  "seed": 1307178282,
+                  "R_task": 0,
+                  "C_comm": 0.0,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 0
+                  },
+                  "action_logprob": -0.665125,
+                  "trajectory_id": "ep_0004_t0.NO_COMM.k5"
+                }
+              ],
+              "n": 6,
+              "R_task_mean": 0.0,
+              "R_task_std": 0.0,
+              "C_comm_mean": 0.0,
+              "C_comm_std": 0.0,
+              "n_steps_mean": 3.333333,
+              "subtree": [],
+              "expanded": true
+            },
+            "ASK_B": {
+              "action": "ASK_B",
+              "status": "expand",
+              "prune_decision": "EXPAND",
+              "prune_reason": "B is explicitly described as knowing \"who manages whom\", which directly answers the task question about Omar Haddad's manager. Since A has no relevant information in history or notes yet, asking B is the most efficient and informative first step — it targets the precise expertise needed with minimal",
+              "explore_override": false,
+              "rollouts": [
+                {
+                  "k": 0,
+                  "seed": 1802748392,
+                  "R_task": 0,
+                  "C_comm": 0.08,
+                  "n_steps": 5,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 0
+                  },
+                  "action_logprob": -1.415125,
+                  "trajectory_id": "ep_0004_t0.ASK_B.k0"
+                },
+                {
+                  "k": 1,
+                  "seed": 1215522245,
+                  "R_task": 0,
+                  "C_comm": 0.08,
+                  "n_steps": 7,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 0
+                  },
+                  "action_logprob": -1.415125,
+                  "trajectory_id": "ep_0004_t0.ASK_B.k1"
+                },
+                {
+                  "k": 2,
+                  "seed": 290355211,
+                  "R_task": 1,
+                  "C_comm": 0.07,
+                  "n_steps": 2,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 0
+                  },
+                  "action_logprob": -1.415125,
+                  "trajectory_id": "ep_0004_t0.ASK_B.k2"
+                },
+                {
+                  "k": 3,
+                  "seed": 1702310667,
+                  "R_task": 1,
+                  "C_comm": 0.07,
+                  "n_steps": 2,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 0
+                  },
+                  "action_logprob": -1.415125,
+                  "trajectory_id": "ep_0004_t0.ASK_B.k3"
+                },
+                {
+                  "k": 4,
+                  "seed": 716522312,
+                  "R_task": 1,
+                  "C_comm": 0.11,
+                  "n_steps": 2,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 0
+                  },
+                  "action_logprob": -1.415125,
+                  "trajectory_id": "ep_0004_t0.ASK_B.k4"
+                },
+                {
+                  "k": 5,
+                  "seed": 695147039,
+                  "R_task": 1,
+                  "C_comm": 0.07,
+                  "n_steps": 2,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 0
+                  },
+                  "action_logprob": -1.415125,
+                  "trajectory_id": "ep_0004_t0.ASK_B.k5"
+                }
+              ],
+              "n": 6,
+              "R_task_mean": 0.666667,
+              "R_task_std": 0.471405,
+              "C_comm_mean": 0.08,
+              "C_comm_std": 0.014142,
+              "n_steps_mean": 3.333333,
+              "subtree": [],
+              "expanded": true
+            },
+            "ASK_C": {
+              "action": "ASK_C",
+              "status": "prune",
+              "prune_decision": "PRUNE",
+              "prune_reason": "C is Project Office and knows project leadership, not people management hierarchies; the question “Who manages Omar Haddad?” is about reporting structure, which B (People Ops) is explicitly stated to know. Asking C would waste communication cost with no expected information gain.",
+              "explore_override": false,
+              "rollouts": [
+                {
+                  "k": 0,
+                  "seed": 1845511570,
+                  "R_task": 1,
+                  "C_comm": 0.26,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 1
+                  },
+                  "action_logprob": -1.415125,
+                  "trajectory_id": "ep_0004_t0.ASK_C.k0"
+                },
+                {
+                  "k": 1,
+                  "seed": 36083327,
+                  "R_task": 1,
+                  "C_comm": 0.26,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 1
+                  },
+                  "action_logprob": -1.415125,
+                  "trajectory_id": "ep_0004_t0.ASK_C.k1"
+                },
+                {
+                  "k": 2,
+                  "seed": 3777317,
+                  "R_task": 1,
+                  "C_comm": 0.23,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 1
+                  },
+                  "action_logprob": -1.415125,
+                  "trajectory_id": "ep_0004_t0.ASK_C.k2"
+                },
+                {
+                  "k": 3,
+                  "seed": 1029090505,
+                  "R_task": 1,
+                  "C_comm": 0.26,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 1
+                  },
+                  "action_logprob": -1.415125,
+                  "trajectory_id": "ep_0004_t0.ASK_C.k3"
+                },
+                {
+                  "k": 4,
+                  "seed": 1391274597,
+                  "R_task": 1,
+                  "C_comm": 0.26,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 1
+                  },
+                  "action_logprob": -1.415125,
+                  "trajectory_id": "ep_0004_t0.ASK_C.k4"
+                },
+                {
+                  "k": 5,
+                  "seed": 1639853304,
+                  "R_task": 1,
+                  "C_comm": 0.23,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 1
+                  },
+                  "action_logprob": -1.415125,
+                  "trajectory_id": "ep_0004_t0.ASK_C.k5"
+                }
+              ],
+              "n": 6,
+              "R_task_mean": 1.0,
+              "R_task_std": 0.0,
+              "C_comm_mean": 0.25,
+              "C_comm_std": 0.014142,
+              "n_steps_mean": 3.0,
+              "subtree": [],
+              "expanded": false
+            }
+          },
+          "dropped": [],
+          "siblings_complete": true
+        },
+        {
+          "state_id": "ep_0004_t1",
+          "scenario_id": "ep_0004",
+          "scenario_type": "B_key",
+          "depth": 0,
+          "step": 1,
+          "parent": null,
+          "policy_input": "[system]\nYou are agent A, the executor in a three-agent team. You must answer the task question correctly. You have private notes that you can search with LOOKUP (free): it returns the note lines that mention the person or project names you search for, so search one name at a time and follow multi-step questions step by step. You may also ask teammate B or C, but every word sent or received in a conversation costs the team. Ask only when it is worth it. When you answer, give only the answer value (e.g. a city, a name, a code).\n\n[user]\nTask question: Who manages Omar Haddad?\n\nTeammates:\n- B: People Ops - knows where each employee is based, who manages whom, and phone extensions.\n- C: Project Office - knows who leads each project, project review days and budget codes.\n\nStep 2 of 8.\nHistory of your actions and observations:\n1. LOOKUP: Omar Haddad\n   result: [as of 2019] Omar Haddad is managed by Felix Wagner.\n\nDecide your next move. Reply with exactly one label:\nNO_COMM - act on your own now (LOOKUP your notes or give the final ANSWER)\nASK_B - send a question to B\nASK_C - send a question to C\nLabel:",
+          "policy_messages": [
+            {
+              "role": "system",
+              "content": "You are agent A, the executor in a three-agent team. You must answer the task question correctly. You have private notes that you can search with LOOKUP (free): it returns the note lines that mention the person or project names you search for, so search one name at a time and follow multi-step questions step by step. You may also ask teammate B or C, but every word sent or received in a conversation costs the team. Ask only when it is worth it. When you answer, give only the answer value (e.g. a city, a name, a code)."
+            },
+            {
+              "role": "user",
+              "content": "Task question: Who manages Omar Haddad?\n\nTeammates:\n- B: People Ops - knows where each employee is based, who manages whom, and phone extensions.\n- C: Project Office - knows who leads each project, project review days and budget codes.\n\nStep 2 of 8.\nHistory of your actions and observations:\n1. LOOKUP: Omar Haddad\n   result: [as of 2019] Omar Haddad is managed by Felix Wagner.\n\nDecide your next move. Reply with exactly one label:\nNO_COMM - act on your own now (LOOKUP your notes or give the final ANSWER)\nASK_B - send a question to B\nASK_C - send a question to C\nLabel:"
+            }
+          ],
+          "sample_prob": 0.25,
+          "need_info": false,
+          "behavior_policy": "qwen-flash@v1",
+          "action_logprobs": {
+            "NO_COMM": -4.122389289799085e-09,
+            "ASK_B": -19.999980096270168,
+            "ASK_C": -19.999980096270168
+          },
+          "children": {
+            "NO_COMM": {
+              "action": "NO_COMM",
+              "status": "expand",
+              "prune_decision": "EXPAND",
+              "prune_reason": "The LOOKUP result states \"as of 2019\" — the management relationship may have changed since then, so acting on this outdated information risks an incorrect answer. Since the task requires correctness and no time context is given in the question, the safest next step is to verify current management vi",
+              "explore_override": false,
+              "rollouts": [
+                {
+                  "k": 0,
+                  "seed": 1644523534,
+                  "R_task": 0,
+                  "C_comm": 0.0,
+                  "n_steps": 4,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 0
+                  },
+                  "action_logprob": -0.0,
+                  "trajectory_id": "ep_0004_t1.NO_COMM.k0"
+                },
+                {
+                  "k": 1,
+                  "seed": 719576671,
+                  "R_task": 0,
+                  "C_comm": 0.0,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 0
+                  },
+                  "action_logprob": -0.0,
+                  "trajectory_id": "ep_0004_t1.NO_COMM.k1"
+                },
+                {
+                  "k": 2,
+                  "seed": 1000659728,
+                  "R_task": 0,
+                  "C_comm": 0.0,
+                  "n_steps": 4,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 0
+                  },
+                  "action_logprob": -0.0,
+                  "trajectory_id": "ep_0004_t1.NO_COMM.k2"
+                },
+                {
+                  "k": 3,
+                  "seed": 558213956,
+                  "R_task": 0,
+                  "C_comm": 0.0,
+                  "n_steps": 4,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 0
+                  },
+                  "action_logprob": -0.0,
+                  "trajectory_id": "ep_0004_t1.NO_COMM.k3"
+                },
+                {
+                  "k": 4,
+                  "seed": 758865533,
+                  "R_task": 0,
+                  "C_comm": 0.0,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 0
+                  },
+                  "action_logprob": -0.0,
+                  "trajectory_id": "ep_0004_t1.NO_COMM.k4"
+                },
+                {
+                  "k": 5,
+                  "seed": 985565468,
+                  "R_task": 0,
+                  "C_comm": 0.0,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 0
+                  },
+                  "action_logprob": -0.0,
+                  "trajectory_id": "ep_0004_t1.NO_COMM.k5"
+                }
+              ],
+              "n": 6,
+              "R_task_mean": 0.0,
+              "R_task_std": 0.0,
+              "C_comm_mean": 0.0,
+              "C_comm_std": 0.0,
+              "n_steps_mean": 3.5,
+              "subtree": [
+                {
+                  "state_id": "ep_0004_t1.NO_COMM_t3",
+                  "scenario_id": "ep_0004",
+                  "scenario_type": "B_key",
+                  "depth": 1,
+                  "step": 3,
+                  "parent": {
+                    "state_id": "ep_0004_t1",
+                    "action": "NO_COMM"
+                  },
+                  "policy_input": "[system]\nYou are agent A, the executor in a three-agent team. You must answer the task question correctly. You have private notes that you can search with LOOKUP (free): it returns the note lines that mention the person or project names you search for, so search one name at a time and follow multi-step questions step by step. You may also ask teammate B or C, but every word sent or received in a conversation costs the team. Ask only when it is worth it. When you answer, give only the answer value (e.g. a city, a name, a code).\n\n[user]\nTask question: Who manages Omar Haddad?\n\nTeammates:\n- B: People Ops - knows where each employee is based, who manages whom, and phone extensions.\n- C: Project Office - knows who leads each project, project review days and budget codes.\n\nStep 4 of 8.\nHistory of your actions and observations:\n1. LOOKUP: Omar Haddad\n   result: [as of 2019] Omar Haddad is managed by Felix Wagner.\n2. LOOKUP: Felix Wagner\n   result: Felix Wagner's phone extension is 2656.\n[as of 2019] Omar Haddad is managed by Felix Wagner.\n3. LOOKUP: Felix Wagner\n   result: Felix Wagner's phone extension is 2656.\n[as of 2019] Omar Haddad is managed by Felix Wagner. (Already searched 'Felix Wagner' earlier; repeating the same LOOKUP will not return new notes. Search a different entity, ask B or C, or submit ANSWER.)\n\nDecide your next move. Reply with exactly one label:\nNO_COMM - act on your own now (LOOKUP your notes or give the final ANSWER)\nASK_B - send a question to B\nASK_C - send a question to C\nLabel:",
+                  "policy_messages": [
+                    {
+                      "role": "system",
+                      "content": "You are agent A, the executor in a three-agent team. You must answer the task question correctly. You have private notes that you can search with LOOKUP (free): it returns the note lines that mention the person or project names you search for, so search one name at a time and follow multi-step questions step by step. You may also ask teammate B or C, but every word sent or received in a conversation costs the team. Ask only when it is worth it. When you answer, give only the answer value (e.g. a city, a name, a code)."
+                    },
+                    {
+                      "role": "user",
+                      "content": "Task question: Who manages Omar Haddad?\n\nTeammates:\n- B: People Ops - knows where each employee is based, who manages whom, and phone extensions.\n- C: Project Office - knows who leads each project, project review days and budget codes.\n\nStep 4 of 8.\nHistory of your actions and observations:\n1. LOOKUP: Omar Haddad\n   result: [as of 2019] Omar Haddad is managed by Felix Wagner.\n2. LOOKUP: Felix Wagner\n   result: Felix Wagner's phone extension is 2656.\n[as of 2019] Omar Haddad is managed by Felix Wagner.\n3. LOOKUP: Felix Wagner\n   result: Felix Wagner's phone extension is 2656.\n[as of 2019] Omar Haddad is managed by Felix Wagner. (Already searched 'Felix Wagner' earlier; repeating the same LOOKUP will not return new notes. Search a different entity, ask B or C, or submit ANSWER.)\n\nDecide your next move. Reply with exactly one label:\nNO_COMM - act on your own now (LOOKUP your notes or give the final ANSWER)\nASK_B - send a question to B\nASK_C - send a question to C\nLabel:"
+                    }
+                  ],
+                  "sample_prob": 0.25,
+                  "need_info": false,
+                  "behavior_policy": "qwen-flash@v1",
+                  "action_logprobs": {
+                    "NO_COMM": -0.0002467960289662804,
+                    "ASK_B": -9.000218932187215,
+                    "ASK_C": -9.000218932187215
+                  },
+                  "children": {
+                    "NO_COMM": {
+                      "action": "NO_COMM",
+                      "status": "expand",
+                      "prune_decision": "EXPAND",
+                      "prune_reason": "The LOOKUP results consistently state \"Omar Haddad is managed by Felix Wagner\" (twice, with no indication of outdatedness or ambiguity), and Step 4 of 8 suggests the task is still in progress but the answer is already present and unambiguous in A’s notes. NO_COMM",
+                      "explore_override": false,
+                      "rollouts": [
+                        {
+                          "k": 0,
+                          "seed": 1226846766,
+                          "R_task": 0,
+                          "C_comm": 0.0,
+                          "n_steps": 4,
+                          "n_asks": {
+                            "B": 0,
+                            "C": 0
+                          },
+                          "action_logprob": -0.000247,
+                          "trajectory_id": "ep_0004_t1.NO_COMM_t3.NO_COMM.k0"
+                        },
+                        {
+                          "k": 1,
+                          "seed": 2133174024,
+                          "R_task": 0,
+                          "C_comm": 0.0,
+                          "n_steps": 4,
+                          "n_asks": {
+                            "B": 0,
+                            "C": 0
+                          },
+                          "action_logprob": -0.000247,
+                          "trajectory_id": "ep_0004_t1.NO_COMM_t3.NO_COMM.k1"
+                        },
+                        {
+                          "k": 2,
+                          "seed": 1909902799,
+                          "R_task": 0,
+                          "C_comm": 0.0,
+                          "n_steps": 4,
+                          "n_asks": {
+                            "B": 0,
+                            "C": 0
+                          },
+                          "action_logprob": -0.000247,
+                          "trajectory_id": "ep_0004_t1.NO_COMM_t3.NO_COMM.k2"
+                        },
+                        {
+                          "k": 3,
+                          "seed": 1089144261,
+                          "R_task": 0,
+                          "C_comm": 0.0,
+                          "n_steps": 4,
+                          "n_asks": {
+                            "B": 0,
+                            "C": 0
+                          },
+                          "action_logprob": -0.000247,
+                          "trajectory_id": "ep_0004_t1.NO_COMM_t3.NO_COMM.k3"
+                        },
+                        {
+                          "k": 4,
+                          "seed": 1993393028,
+                          "R_task": 0,
+                          "C_comm": 0.0,
+                          "n_steps": 4,
+                          "n_asks": {
+                            "B": 0,
+                            "C": 0
+                          },
+                          "action_logprob": -0.000247,
+                          "trajectory_id": "ep_0004_t1.NO_COMM_t3.NO_COMM.k4"
+                        },
+                        {
+                          "k": 5,
+                          "seed": 824824298,
+                          "R_task": 0,
+                          "C_comm": 0.0,
+                          "n_steps": 4,
+                          "n_asks": {
+                            "B": 0,
+                            "C": 0
+                          },
+                          "action_logprob": -0.000247,
+                          "trajectory_id": "ep_0004_t1.NO_COMM_t3.NO_COMM.k5"
+                        }
+                      ],
+                      "n": 6,
+                      "R_task_mean": 0.0,
+                      "R_task_std": 0.0,
+                      "C_comm_mean": 0.0,
+                      "C_comm_std": 0.0,
+                      "n_steps_mean": 4.0,
+                      "subtree": [],
+                      "expanded": false
+                    },
+                    "ASK_B": {
+                      "action": "ASK_B",
+                      "status": "expand",
+                      "prune_decision": "EXPAND",
+                      "prune_reason": "The task question is \"Who manages Omar Haddad?\" and while the LOOKUP results state \"[as of 2019] Omar Haddad is managed by Felix Wagner\", the date stamp (2019) raises uncertainty about current validity — especially since this is Step 4 of",
+                      "explore_override": false,
+                      "rollouts": [
+                        {
+                          "k": 0,
+                          "seed": 386628709,
+                          "R_task": 1,
+                          "C_comm": 0.07,
+                          "n_steps": 5,
+                          "n_asks": {
+                            "B": 1,
+                            "C": 0
+                          },
+                          "action_logprob": -9.000219,
+                          "trajectory_id": "ep_0004_t1.NO_COMM_t3.ASK_B.k0"
+                        },
+                        {
+                          "k": 1,
+                          "seed": 783332277,
+                          "R_task": 1,
+                          "C_comm": 0.08,
+                          "n_steps": 5,
+                          "n_asks": {
+                            "B": 1,
+                            "C": 0
+                          },
+                          "action_logprob": -9.000219,
+                          "trajectory_id": "ep_0004_t1.NO_COMM_t3.ASK_B.k1"
+                        },
+                        {
+                          "k": 2,
+                          "seed": 549370028,
+                          "R_task": 1,
+                          "C_comm": 0.11,
+                          "n_steps": 5,
+                          "n_asks": {
+                            "B": 1,
+                            "C": 0
+                          },
+                          "action_logprob": -9.000219,
+                          "trajectory_id": "ep_0004_t1.NO_COMM_t3.ASK_B.k2"
+                        },
+                        {
+                          "k": 3,
+                          "seed": 1450298041,
+                          "R_task": 1,
+                          "C_comm": 0.08,
+                          "n_steps": 5,
+                          "n_asks": {
+                            "B": 1,
+                            "C": 0
+                          },
+                          "action_logprob": -9.000219,
+                          "trajectory_id": "ep_0004_t1.NO_COMM_t3.ASK_B.k3"
+                        },
+                        {
+                          "k": 4,
+                          "seed": 795130658,
+                          "R_task": 1,
+                          "C_comm": 0.11,
+                          "n_steps": 5,
+                          "n_asks": {
+                            "B": 1,
+                            "C": 0
+                          },
+                          "action_logprob": -9.000219,
+                          "trajectory_id": "ep_0004_t1.NO_COMM_t3.ASK_B.k4"
+                        },
+                        {
+                          "k": 5,
+                          "seed": 537014405,
+                          "R_task": 1,
+                          "C_comm": 0.08,
+                          "n_steps": 5,
+                          "n_asks": {
+                            "B": 1,
+                            "C": 0
+                          },
+                          "action_logprob": -9.000219,
+                          "trajectory_id": "ep_0004_t1.NO_COMM_t3.ASK_B.k5"
+                        }
+                      ],
+                      "n": 6,
+                      "R_task_mean": 1.0,
+                      "R_task_std": 0.0,
+                      "C_comm_mean": 0.088333,
+                      "C_comm_std": 0.015723,
+                      "n_steps_mean": 5.0,
+                      "subtree": [],
+                      "expanded": false
+                    },
+                    "ASK_C": {
+                      "action": "ASK_C",
+                      "status": "expand",
+                      "prune_decision": "PRUNE",
+                      "prune_reason": "C is Project Office and knows about project leadership, not reporting lines; the task question \"Who manages Omar Haddad?\" is squarely in B’s domain (People Ops knows who manages whom), and A already has a direct answer from notes (\"Omar Haddad is managed by Felix Wagner\") —",
+                      "explore_override": true,
+                      "rollouts": [
+                        {
+                          "k": 0,
+                          "seed": 676478349,
+                          "R_task": 0,
+                          "C_comm": 0.17,
+                          "n_steps": 5,
+                          "n_asks": {
+                            "B": 0,
+                            "C": 1
+                          },
+                          "action_logprob": -9.000219,
+                          "trajectory_id": "ep_0004_t1.NO_COMM_t3.ASK_C.k0"
+                        },
+                        {
+                          "k": 1,
+                          "seed": 1771062785,
+                          "R_task": 0,
+                          "C_comm": 0.15,
+                          "n_steps": 5,
+                          "n_asks": {
+                            "B": 0,
+                            "C": 1
+                          },
+                          "action_logprob": -9.000219,
+                          "trajectory_id": "ep_0004_t1.NO_COMM_t3.ASK_C.k1"
+                        },
+                        {
+                          "k": 2,
+                          "seed": 167800203,
+                          "R_task": 0,
+                          "C_comm": 0.15,
+                          "n_steps": 5,
+                          "n_asks": {
+                            "B": 0,
+                            "C": 1
+                          },
+                          "action_logprob": -9.000219,
+                          "trajectory_id": "ep_0004_t1.NO_COMM_t3.ASK_C.k2"
+                        },
+                        {
+                          "k": 3,
+                          "seed": 1663125797,
+                          "R_task": 0,
+                          "C_comm": 0.17,
+                          "n_steps": 5,
+                          "n_asks": {
+                            "B": 0,
+                            "C": 1
+                          },
+                          "action_logprob": -9.000219,
+                          "trajectory_id": "ep_0004_t1.NO_COMM_t3.ASK_C.k3"
+                        },
+                        {
+                          "k": 4,
+                          "seed": 1634360024,
+                          "R_task": 0,
+                          "C_comm": 0.17,
+                          "n_steps": 5,
+                          "n_asks": {
+                            "B": 0,
+                            "C": 1
+                          },
+                          "action_logprob": -9.000219,
+                          "trajectory_id": "ep_0004_t1.NO_COMM_t3.ASK_C.k4"
+                        },
+                        {
+                          "k": 5,
+                          "seed": 1438405478,
+                          "R_task": 0,
+                          "C_comm": 0.15,
+                          "n_steps": 5,
+                          "n_asks": {
+                            "B": 0,
+                            "C": 1
+                          },
+                          "action_logprob": -9.000219,
+                          "trajectory_id": "ep_0004_t1.NO_COMM_t3.ASK_C.k5"
+                        }
+                      ],
+                      "n": 6,
+                      "R_task_mean": 0.0,
+                      "R_task_std": 0.0,
+                      "C_comm_mean": 0.16,
+                      "C_comm_std": 0.01,
+                      "n_steps_mean": 5.0,
+                      "subtree": [],
+                      "expanded": false
+                    }
+                  },
+                  "dropped": [],
+                  "siblings_complete": true
+                }
+              ],
+              "expanded": true
+            },
+            "ASK_B": {
+              "action": "ASK_B",
+              "status": "prune",
+              "prune_decision": "PRUNE",
+              "prune_reason": "The LOOKUP result already states \"Omar Haddad is managed by Felix Wagner\" — this directly answers the task question. Asking B would incur communication cost without adding new information, since B’s domain (who manages whom) is already resolved by the note. No ambiguity or recency concern is indicat",
+              "explore_override": false,
+              "rollouts": [
+                {
+                  "k": 0,
+                  "seed": 1898830563,
+                  "R_task": 1,
+                  "C_comm": 0.08,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 0
+                  },
+                  "action_logprob": -19.99998,
+                  "trajectory_id": "ep_0004_t1.ASK_B.k0"
+                },
+                {
+                  "k": 1,
+                  "seed": 1433108158,
+                  "R_task": 1,
+                  "C_comm": 0.08,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 0
+                  },
+                  "action_logprob": -19.99998,
+                  "trajectory_id": "ep_0004_t1.ASK_B.k1"
+                },
+                {
+                  "k": 2,
+                  "seed": 398436069,
+                  "R_task": 1,
+                  "C_comm": 0.11,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 0
+                  },
+                  "action_logprob": -19.99998,
+                  "trajectory_id": "ep_0004_t1.ASK_B.k2"
+                },
+                {
+                  "k": 3,
+                  "seed": 2081601737,
+                  "R_task": 1,
+                  "C_comm": 0.11,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 0
+                  },
+                  "action_logprob": -19.99998,
+                  "trajectory_id": "ep_0004_t1.ASK_B.k3"
+                },
+                {
+                  "k": 4,
+                  "seed": 176413989,
+                  "R_task": 1,
+                  "C_comm": 0.11,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 0
+                  },
+                  "action_logprob": -19.99998,
+                  "trajectory_id": "ep_0004_t1.ASK_B.k4"
+                },
+                {
+                  "k": 5,
+                  "seed": 1574950649,
+                  "R_task": 1,
+                  "C_comm": 0.12,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 0
+                  },
+                  "action_logprob": -19.99998,
+                  "trajectory_id": "ep_0004_t1.ASK_B.k5"
+                }
+              ],
+              "n": 6,
+              "R_task_mean": 1.0,
+              "R_task_std": 0.0,
+              "C_comm_mean": 0.101667,
+              "C_comm_std": 0.015723,
+              "n_steps_mean": 3.0,
+              "subtree": [],
+              "expanded": false
+            },
+            "ASK_C": {
+              "action": "ASK_C",
+              "status": "prune",
+              "prune_decision": "PRUNE",
+              "prune_reason": "C (Project Office) knows project leadership, not reporting lines; the LOOKUP already returned \"Omar Haddad is managed by Felix Wagner\" — no need to ask C for management info.",
+              "explore_override": false,
+              "rollouts": [
+                {
+                  "k": 0,
+                  "seed": 1088392244,
+                  "R_task": 0,
+                  "C_comm": 0.16,
+                  "n_steps": 5,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 1
+                  },
+                  "action_logprob": -19.99998,
+                  "trajectory_id": "ep_0004_t1.ASK_C.k0"
+                },
+                {
+                  "k": 1,
+                  "seed": 895042995,
+                  "R_task": 0,
+                  "C_comm": 0.17,
+                  "n_steps": 5,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 1
+                  },
+                  "action_logprob": -19.99998,
+                  "trajectory_id": "ep_0004_t1.ASK_C.k1"
+                },
+                {
+                  "k": 2,
+                  "seed": 1759953042,
+                  "R_task": 0,
+                  "C_comm": 0.17,
+                  "n_steps": 5,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 1
+                  },
+                  "action_logprob": -19.99998,
+                  "trajectory_id": "ep_0004_t1.ASK_C.k2"
+                },
+                {
+                  "k": 3,
+                  "seed": 518272249,
+                  "R_task": 0,
+                  "C_comm": 0.17,
+                  "n_steps": 5,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 1
+                  },
+                  "action_logprob": -19.99998,
+                  "trajectory_id": "ep_0004_t1.ASK_C.k3"
+                },
+                {
+                  "k": 4,
+                  "seed": 1569030370,
+                  "R_task": 0,
+                  "C_comm": 0.16,
+                  "n_steps": 5,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 1
+                  },
+                  "action_logprob": -19.99998,
+                  "trajectory_id": "ep_0004_t1.ASK_C.k4"
+                },
+                {
+                  "k": 5,
+                  "seed": 1878225617,
+                  "R_task": 0,
+                  "C_comm": 0.16,
+                  "n_steps": 5,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 1
+                  },
+                  "action_logprob": -19.99998,
+                  "trajectory_id": "ep_0004_t1.ASK_C.k5"
+                }
+              ],
+              "n": 6,
+              "R_task_mean": 0.0,
+              "R_task_std": 0.0,
+              "C_comm_mean": 0.165,
+              "C_comm_std": 0.005,
+              "n_steps_mean": 5.0,
+              "subtree": [],
+              "expanded": false
+            }
+          },
+          "dropped": [],
+          "siblings_complete": true
+        }
+      ]
+    }
+  ]
+}

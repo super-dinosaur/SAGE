@@ -1,0 +1,474 @@
+{
+  "meta": {
+    "config": {
+      "schema": "commtree/1",
+      "desc": "Communication Decision",
+      "task": "distributed_fact_qa",
+      "n": 2,
+      "m": 3,
+      "K": 6,
+      "k_init": 3,
+      "max_steps": 8,
+      "seed": 0,
+      "keep_pruned_scores": true,
+      "dedup_states": true,
+      "pruner": {
+        "type": "llm",
+        "explore_eps": 0.1
+      },
+      "lam_gen": 0.05,
+      "early_stop_z": 2.0,
+      "behavior_policy": "qwen-flash@v1",
+      "exploration": {
+        "p_high": 0.85,
+        "p_low": 0.25,
+        "p_root": 1.0,
+        "need_info_threshold": 0.5,
+        "max_roots_per_scenario": 2,
+        "max_children_per_branch": 1
+      },
+      "tokenizer": "regex",
+      "backends": {
+        "A": "openai_compat:qwen-flash|https://dashscope.aliyuncs.com/compatible-mode/v1|0.7|{\"enable_thinking\": false}",
+        "B": "openai_compat:qwen-plus|https://dashscope.aliyuncs.com/compatible-mode/v1|0.0|{\"enable_thinking\": false}",
+        "C": "openai_compat:qwen-plus|https://dashscope.aliyuncs.com/compatible-mode/v1|0.0|{\"enable_thinking\": false}",
+        "pruner": "openai_compat:qwen-plus|https://dashscope.aliyuncs.com/compatible-mode/v1|0.0|{\"enable_thinking\": false}"
+      }
+    },
+    "config_hash": "f8741cd194ab22d9",
+    "n_scenarios": 1,
+    "n_deduped_nodes": 2,
+    "api_stats": {
+      "api_calls": 1622,
+      "cache_hits": 0,
+      "errors": 0,
+      "by_role": {
+        "A": 1260,
+        "C": 165,
+        "B": 149,
+        "pruner": 48
+      }
+    },
+    "split": "test"
+  },
+  "trees": [
+    {
+      "scenario_id": "ep_0001",
+      "scenario_type": "A_self",
+      "behavior_trajectory_id": "ep_0001.behavior",
+      "behavior_result": {
+        "R_task": 1,
+        "C_comm": 0.0,
+        "comm_tokens": 0,
+        "n_steps": 2,
+        "n_asks": {
+          "B": 0,
+          "C": 0
+        },
+        "final_answer": "Osaka"
+      },
+      "roots": [
+        {
+          "state_id": "ep_0001_t0",
+          "scenario_id": "ep_0001",
+          "scenario_type": "A_self",
+          "depth": 0,
+          "step": 0,
+          "parent": null,
+          "policy_input": "[system]\nYou are agent A, the executor in a three-agent team. You must answer the task question correctly. You have private notes that you can search with LOOKUP (free): it returns the note lines that mention the person or project names you search for, so search one name at a time and follow multi-step questions step by step. You may also ask teammate B or C, but every word sent or received in a conversation costs the team. Ask only when it is worth it. When you answer, give only the answer value (e.g. a city, a name, a code).\n\n[user]\nTask question: In which city is Clara Weber based?\n\nTeammates:\n- B: People Ops - knows where each employee is based, who manages whom, and phone extensions.\n- C: Project Office - knows who leads each project, project review days and budget codes.\n\nStep 1 of 8.\nHistory of your actions and observations:\n(none yet)\n\nDecide your next move. Reply with exactly one label:\nNO_COMM - act on your own now (LOOKUP your notes or give the final ANSWER)\nASK_B - send a question to B\nASK_C - send a question to C\nLabel:",
+          "policy_messages": [
+            {
+              "role": "system",
+              "content": "You are agent A, the executor in a three-agent team. You must answer the task question correctly. You have private notes that you can search with LOOKUP (free): it returns the note lines that mention the person or project names you search for, so search one name at a time and follow multi-step questions step by step. You may also ask teammate B or C, but every word sent or received in a conversation costs the team. Ask only when it is worth it. When you answer, give only the answer value (e.g. a city, a name, a code)."
+            },
+            {
+              "role": "user",
+              "content": "Task question: In which city is Clara Weber based?\n\nTeammates:\n- B: People Ops - knows where each employee is based, who manages whom, and phone extensions.\n- C: Project Office - knows who leads each project, project review days and budget codes.\n\nStep 1 of 8.\nHistory of your actions and observations:\n(none yet)\n\nDecide your next move. Reply with exactly one label:\nNO_COMM - act on your own now (LOOKUP your notes or give the final ANSWER)\nASK_B - send a question to B\nASK_C - send a question to C\nLabel:"
+            }
+          ],
+          "sample_prob": 1.0,
+          "need_info": false,
+          "behavior_policy": "qwen-flash@v1",
+          "action_logprobs": {
+            "NO_COMM": -0.0005223858484751931,
+            "ASK_B": -8.250512431925548,
+            "ASK_C": -8.250512431925548
+          },
+          "children": {
+            "NO_COMM": {
+              "action": "NO_COMM",
+              "status": "expand",
+              "prune_decision": "EXPAND",
+              "prune_reason": "A has private notes searchable via LOOKUP, and the task question (Clara Weber’s city) is a straightforward factual query that may be directly recorded in those notes—e.g., “Clara Weber — Berlin” or “Weber, Clara — remote, based in Lisbon”. Since LOOKUP is",
+              "explore_override": false,
+              "rollouts": [
+                {
+                  "k": 0,
+                  "seed": 1314531733,
+                  "R_task": 1,
+                  "C_comm": 0.0,
+                  "n_steps": 2,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 0
+                  },
+                  "action_logprob": -0.000522,
+                  "trajectory_id": "ep_0001_t0.NO_COMM.k0"
+                },
+                {
+                  "k": 1,
+                  "seed": 1184566303,
+                  "R_task": 1,
+                  "C_comm": 0.0,
+                  "n_steps": 2,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 0
+                  },
+                  "action_logprob": -0.000522,
+                  "trajectory_id": "ep_0001_t0.NO_COMM.k1"
+                },
+                {
+                  "k": 2,
+                  "seed": 440747201,
+                  "R_task": 1,
+                  "C_comm": 0.0,
+                  "n_steps": 2,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 0
+                  },
+                  "action_logprob": -0.000522,
+                  "trajectory_id": "ep_0001_t0.NO_COMM.k2"
+                }
+              ],
+              "n": 3,
+              "R_task_mean": 1.0,
+              "R_task_std": 0.0,
+              "C_comm_mean": 0.0,
+              "C_comm_std": 0.0,
+              "n_steps_mean": 2.0,
+              "subtree": [],
+              "expanded": true
+            },
+            "ASK_B": {
+              "action": "ASK_B",
+              "status": "expand",
+              "prune_decision": "EXPAND",
+              "prune_reason": "B is People Ops and explicitly knows where each employee is based, which directly answers the task question about Clara Weber's city. Asking B is the most efficient path to the answer since A's private notes may not contain this information, and C has no relevant expertise for location queries.",
+              "explore_override": false,
+              "rollouts": [
+                {
+                  "k": 0,
+                  "seed": 132774166,
+                  "R_task": 1,
+                  "C_comm": 0.13,
+                  "n_steps": 2,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 0
+                  },
+                  "action_logprob": -8.250512,
+                  "trajectory_id": "ep_0001_t0.ASK_B.k0"
+                },
+                {
+                  "k": 1,
+                  "seed": 433395054,
+                  "R_task": 1,
+                  "C_comm": 0.13,
+                  "n_steps": 2,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 0
+                  },
+                  "action_logprob": -8.250512,
+                  "trajectory_id": "ep_0001_t0.ASK_B.k1"
+                },
+                {
+                  "k": 2,
+                  "seed": 226235917,
+                  "R_task": 1,
+                  "C_comm": 0.13,
+                  "n_steps": 2,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 0
+                  },
+                  "action_logprob": -8.250512,
+                  "trajectory_id": "ep_0001_t0.ASK_B.k2"
+                }
+              ],
+              "n": 3,
+              "R_task_mean": 1.0,
+              "R_task_std": 0.0,
+              "C_comm_mean": 0.13,
+              "C_comm_std": 0.0,
+              "n_steps_mean": 2.0,
+              "subtree": [],
+              "expanded": true
+            },
+            "ASK_C": {
+              "action": "ASK_C",
+              "status": "prune",
+              "prune_decision": "PRUNE",
+              "prune_reason": "C (Project Office) does not know where employees are based — that is explicitly B’s domain (People Ops knows “where each employee is based”). Asking C would waste communication cost with no expected information gain.",
+              "explore_override": false,
+              "rollouts": [
+                {
+                  "k": 0,
+                  "seed": 906663396,
+                  "R_task": 1,
+                  "C_comm": 0.3,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 1
+                  },
+                  "action_logprob": -8.250512,
+                  "trajectory_id": "ep_0001_t0.ASK_C.k0"
+                },
+                {
+                  "k": 1,
+                  "seed": 1517099508,
+                  "R_task": 1,
+                  "C_comm": 0.3,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 1
+                  },
+                  "action_logprob": -8.250512,
+                  "trajectory_id": "ep_0001_t0.ASK_C.k1"
+                },
+                {
+                  "k": 2,
+                  "seed": 990570266,
+                  "R_task": 1,
+                  "C_comm": 0.22,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 1
+                  },
+                  "action_logprob": -8.250512,
+                  "trajectory_id": "ep_0001_t0.ASK_C.k2"
+                }
+              ],
+              "n": 3,
+              "R_task_mean": 1.0,
+              "R_task_std": 0.0,
+              "C_comm_mean": 0.273333,
+              "C_comm_std": 0.037712,
+              "n_steps_mean": 3.0,
+              "subtree": [],
+              "expanded": false
+            }
+          },
+          "dropped": [],
+          "early_stopped": true,
+          "siblings_complete": true
+        },
+        {
+          "state_id": "ep_0001_t1",
+          "scenario_id": "ep_0001",
+          "scenario_type": "A_self",
+          "depth": 0,
+          "step": 1,
+          "parent": null,
+          "policy_input": "[system]\nYou are agent A, the executor in a three-agent team. You must answer the task question correctly. You have private notes that you can search with LOOKUP (free): it returns the note lines that mention the person or project names you search for, so search one name at a time and follow multi-step questions step by step. You may also ask teammate B or C, but every word sent or received in a conversation costs the team. Ask only when it is worth it. When you answer, give only the answer value (e.g. a city, a name, a code).\n\n[user]\nTask question: In which city is Clara Weber based?\n\nTeammates:\n- B: People Ops - knows where each employee is based, who manages whom, and phone extensions.\n- C: Project Office - knows who leads each project, project review days and budget codes.\n\nStep 2 of 8.\nHistory of your actions and observations:\n1. LOOKUP: Clara Weber\n   result: Clara Weber is based in Osaka.\n\nDecide your next move. Reply with exactly one label:\nNO_COMM - act on your own now (LOOKUP your notes or give the final ANSWER)\nASK_B - send a question to B\nASK_C - send a question to C\nLabel:",
+          "policy_messages": [
+            {
+              "role": "system",
+              "content": "You are agent A, the executor in a three-agent team. You must answer the task question correctly. You have private notes that you can search with LOOKUP (free): it returns the note lines that mention the person or project names you search for, so search one name at a time and follow multi-step questions step by step. You may also ask teammate B or C, but every word sent or received in a conversation costs the team. Ask only when it is worth it. When you answer, give only the answer value (e.g. a city, a name, a code)."
+            },
+            {
+              "role": "user",
+              "content": "Task question: In which city is Clara Weber based?\n\nTeammates:\n- B: People Ops - knows where each employee is based, who manages whom, and phone extensions.\n- C: Project Office - knows who leads each project, project review days and budget codes.\n\nStep 2 of 8.\nHistory of your actions and observations:\n1. LOOKUP: Clara Weber\n   result: Clara Weber is based in Osaka.\n\nDecide your next move. Reply with exactly one label:\nNO_COMM - act on your own now (LOOKUP your notes or give the final ANSWER)\nASK_B - send a question to B\nASK_C - send a question to C\nLabel:"
+            }
+          ],
+          "sample_prob": 0.25,
+          "need_info": false,
+          "behavior_policy": "qwen-flash@v1",
+          "action_logprobs": {
+            "NO_COMM": -4.122401132725762e-09,
+            "ASK_B": -19.999977235408213,
+            "ASK_C": -19.999977235408213
+          },
+          "children": {
+            "NO_COMM": {
+              "action": "NO_COMM",
+              "status": "expand",
+              "prune_decision": "EXPAND",
+              "prune_reason": "The LOOKUP result already directly answers the task question (\"Clara Weber is based in Osaka\"), so acting on one's own by giving the final ANSWER (i.e., \"Osaka\") is correct and cost-free. NO_COMM is informative—it leads immediately to the correct answer without unnecessary communication costs.",
+              "explore_override": false,
+              "rollouts": [
+                {
+                  "k": 0,
+                  "seed": 92690268,
+                  "R_task": 1,
+                  "C_comm": 0.0,
+                  "n_steps": 2,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 0
+                  },
+                  "action_logprob": -0.0,
+                  "trajectory_id": "ep_0001_t1.NO_COMM.k0"
+                },
+                {
+                  "k": 1,
+                  "seed": 623433343,
+                  "R_task": 1,
+                  "C_comm": 0.0,
+                  "n_steps": 2,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 0
+                  },
+                  "action_logprob": -0.0,
+                  "trajectory_id": "ep_0001_t1.NO_COMM.k1"
+                },
+                {
+                  "k": 2,
+                  "seed": 264042545,
+                  "R_task": 1,
+                  "C_comm": 0.0,
+                  "n_steps": 2,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 0
+                  },
+                  "action_logprob": -0.0,
+                  "trajectory_id": "ep_0001_t1.NO_COMM.k2"
+                }
+              ],
+              "n": 3,
+              "R_task_mean": 1.0,
+              "R_task_std": 0.0,
+              "C_comm_mean": 0.0,
+              "C_comm_std": 0.0,
+              "n_steps_mean": 2.0,
+              "subtree": [],
+              "expanded": true
+            },
+            "ASK_B": {
+              "action": "ASK_B",
+              "status": "prune",
+              "prune_decision": "PRUNE",
+              "prune_reason": "The LOOKUP already returned \"Clara Weber is based in Osaka\", directly answering the task question. No further information is needed, and asking B would incur unnecessary communication cost.",
+              "explore_override": false,
+              "rollouts": [
+                {
+                  "k": 0,
+                  "seed": 2112786791,
+                  "R_task": 1,
+                  "C_comm": 0.09,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 0
+                  },
+                  "action_logprob": -19.999977,
+                  "trajectory_id": "ep_0001_t1.ASK_B.k0"
+                },
+                {
+                  "k": 1,
+                  "seed": 653235470,
+                  "R_task": 1,
+                  "C_comm": 0.09,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 0
+                  },
+                  "action_logprob": -19.999977,
+                  "trajectory_id": "ep_0001_t1.ASK_B.k1"
+                },
+                {
+                  "k": 2,
+                  "seed": 1156112952,
+                  "R_task": 1,
+                  "C_comm": 0.09,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 1,
+                    "C": 0
+                  },
+                  "action_logprob": -19.999977,
+                  "trajectory_id": "ep_0001_t1.ASK_B.k2"
+                }
+              ],
+              "n": 3,
+              "R_task_mean": 1.0,
+              "R_task_std": 0.0,
+              "C_comm_mean": 0.09,
+              "C_comm_std": 0.0,
+              "n_steps_mean": 3.0,
+              "subtree": [],
+              "expanded": false
+            },
+            "ASK_C": {
+              "action": "ASK_C",
+              "status": "prune",
+              "prune_decision": "PRUNE",
+              "prune_reason": "The LOOKUP already returned \"Clara Weber is based in Osaka\", directly answering the task question. Asking C (Project Office, who knows project leadership and budgets, not employee locations) would be irrelevant and wasteful — C has no stated knowledge about where employees are based. No new informat",
+              "explore_override": false,
+              "rollouts": [
+                {
+                  "k": 0,
+                  "seed": 1975646819,
+                  "R_task": 1,
+                  "C_comm": 0.1,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 1
+                  },
+                  "action_logprob": -19.999977,
+                  "trajectory_id": "ep_0001_t1.ASK_C.k0"
+                },
+                {
+                  "k": 1,
+                  "seed": 703678726,
+                  "R_task": 1,
+                  "C_comm": 0.09,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 1
+                  },
+                  "action_logprob": -19.999977,
+                  "trajectory_id": "ep_0001_t1.ASK_C.k1"
+                },
+                {
+                  "k": 2,
+                  "seed": 62295372,
+                  "R_task": 1,
+                  "C_comm": 0.17,
+                  "n_steps": 3,
+                  "n_asks": {
+                    "B": 0,
+                    "C": 1
+                  },
+                  "action_logprob": -19.999977,
+                  "trajectory_id": "ep_0001_t1.ASK_C.k2"
+                }
+              ],
+              "n": 3,
+              "R_task_mean": 1.0,
+              "R_task_std": 0.0,
+              "C_comm_mean": 0.12,
+              "C_comm_std": 0.03559,
+              "n_steps_mean": 3.0,
+              "subtree": [],
+              "expanded": false
+            }
+          },
+          "dropped": [],
+          "early_stopped": true,
+          "siblings_complete": true
+        }
+      ]
+    }
+  ]
+}
